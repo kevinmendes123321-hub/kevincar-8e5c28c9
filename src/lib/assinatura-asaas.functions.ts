@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PLANOS_VALIDOS } from "@/lib/precos.server";
+import { PLANOS_VALIDOS, valorDoPlano } from "@/lib/precos.server";
 import {
   COBRANCA_VAZIA,
   digitos,
@@ -77,6 +77,37 @@ function origemDaRequisicao() {
  * NÃO ativa plano, não muda status e não cria cobrança no sistema: o plano só
  * muda quando o pagamento for confirmado (etapa do webhook).
  */
+/** Envia o pedido para a Utmify sem interromper o checkout em caso de falha. */
+async function registrarPedidoUtmify(entrada: {
+  org: string;
+  orderId: string;
+  plano: Plano;
+  periodo: Periodo;
+  paymentMethod: string;
+  valor: number;
+  status: "waiting_payment" | "paid";
+}) {
+  try {
+    const { enviarPedidoUtmify, dadosUtmifyDaOrg } = await import("@/lib/utmify.server");
+    const cliente = await dadosUtmifyDaOrg(entrada.org);
+    await enviarPedidoUtmify({
+      orderId: entrada.orderId,
+      status: entrada.status,
+      paymentMethod: entrada.paymentMethod,
+      valor: entrada.valor,
+      produto: {
+        id: `${entrada.plano}_${entrada.periodo}`,
+        nome: `Gestor Pro ${entrada.plano} (${entrada.periodo})`,
+      },
+      cliente,
+      utm: cliente.utm,
+      pagoEm: entrada.status === "paid" ? new Date() : null,
+    });
+  } catch (e) {
+    console.error("utmify_pedido_falhou", e);
+  }
+}
+
 export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(parsePlano)
@@ -208,6 +239,16 @@ export const prepararPagamentoPix = createServerFn({ method: "POST" })
         })
         .eq("id", assinatura.id);
     }
+
+    await registrarPedidoUtmify({
+      org,
+      orderId: pix.cobrancaId,
+      plano: data.plano,
+      periodo: data.periodo,
+      paymentMethod: "pix",
+      valor: pix.valor,
+      status: pix.pago ? "paid" : "waiting_payment",
+    });
 
     return {
       cobrancaId: pix.cobrancaId,
@@ -496,6 +537,17 @@ export const confirmarPagamentoCartao = createServerFn({ method: "POST" })
         })
         .eq("id", assinatura.id);
     }
+
+    const aprovadoCartao = ["ACTIVE", "RECEIVED", "CONFIRMED"].includes(res.status);
+    await registrarPedidoUtmify({
+      org,
+      orderId: res.assinaturaId,
+      plano: data.plano,
+      periodo: data.periodo,
+      paymentMethod: "credit_card",
+      valor: valorDoPlano(data.plano, data.periodo),
+      status: aprovadoCartao ? "paid" : "waiting_payment",
+    });
 
     return {
       assinaturaId: res.assinaturaId,

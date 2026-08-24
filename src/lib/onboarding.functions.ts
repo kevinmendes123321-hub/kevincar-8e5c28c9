@@ -119,6 +119,7 @@ export const registrarOficina = createServerFn({ method: "POST" })
           bairro: data.bairro,
           cidade: data.cidade,
           uf: data.uf,
+          utm_tracking: data.utm && Object.keys(data.utm).length > 0 ? data.utm : null,
         })
         .select("id")
         .single();

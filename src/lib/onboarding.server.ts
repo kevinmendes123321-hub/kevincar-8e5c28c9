@@ -48,6 +48,7 @@ export const registroSchema = z.object({
   bairro: z.string().trim().min(2, "Bairro inválido"),
   cidade: z.string().trim().min(2, "Cidade inválida"),
   uf: z.string().trim().length(2, "UF inválida"),
+  utm: z.record(z.string(), z.string().max(200)).nullish(),
 }).refine((data) => {
   if (data.documento_tipo === "cnpj") {
     const d = somenteDigitos(data.cnpj);
