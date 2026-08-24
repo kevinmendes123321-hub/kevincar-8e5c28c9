@@ -222,17 +222,26 @@ function Dashboard() {
 
   const maxValor = Math.max(...faturamentoMensal.map((d) => d.valor), 1);
 
-  const totalGeral = dbFiltrados.reduce((a, l) => a + valorTotal(l), 0);
-  const pendente = dbFiltrados.reduce((a, l) => {
+  // Faturamento: só OS de receita (exclui orçamento, recusado, cancelado) e
+  // sem garantia/cortesia — mesmo filtro usado em src/lib/financeiro.ts.
+  const osReceita = dbFiltrados.filter((l) => contaComoReceita(l.status));
+  const osFaturaveis = osReceita.filter(
+    (l) => l.situacao_pagamento !== "garantia" && l.situacao_pagamento !== "cortesia",
+  );
+
+  const totalGeral = osFaturaveis.reduce((a, l) => a + valorTotal(l), 0);
+
+  // Recebido somado diretamente (nunca por subtração).
+  const recebido = osFaturaveis.reduce((a, l) => {
     const total = valorTotal(l);
-    if (!contaComoReceita(l.status) || total <= 0) return a;
-    if (l.situacao_pagamento === "cortesia" || l.situacao_pagamento === "garantia" || l.situacao_pagamento === "pago") return a;
-    if (l.situacao_pagamento === "pago_parcialmente") return a + (total - Number(l.valor_recebido ?? 0));
-    // Pendente ou legado
-    return a + total;
+    if (l.situacao_pagamento === "pago") return a + total;
+    if (l.situacao_pagamento === "pago_parcialmente") return a + Number(l.valor_recebido ?? 0);
+    if (!l.situacao_pagamento && l.pago) return a + total; // legado
+    return a;
   }, 0);
-  
-  const recebido = totalGeral - pendente;
+
+  const pendente = Math.max(totalGeral - recebido, 0);
+
 
   const totalServicos = dbFiltrados.length;
   const totalScanner = dbFiltrados.reduce((a, l) => a + Number(l.valor_scanner ?? 0), 0);
