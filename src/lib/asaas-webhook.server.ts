@@ -309,6 +309,35 @@ async function historico(
 /* Handlers por evento                                                        */
 /* -------------------------------------------------------------------------- */
 
+/** Espelha o pedido na Utmify (não interrompe o processamento do webhook). */
+async function utmifyPedido(
+  org: string,
+  cobrancaId: string,
+  plano: Plano,
+  periodo: string,
+  valor: number,
+  metodo: string | null,
+  status: "paid" | "refunded",
+  quando: Date,
+) {
+  try {
+    const { enviarPedidoUtmify, dadosUtmifyDaOrg } = await import("@/lib/utmify.server");
+    const cliente = await dadosUtmifyDaOrg(org);
+    await enviarPedidoUtmify({
+      orderId: cobrancaId,
+      status,
+      paymentMethod: metodo === "PIX" ? "pix" : metodo === "BOLETO" ? "boleto" : "credit_card",
+      valor,
+      produto: { id: `${plano}_${periodo}`, nome: `Gestor Pro ${plano} (${periodo})` },
+      cliente,
+      utm: cliente.utm,
+      pagoEm: status === "paid" ? quando : null,
+    });
+  } catch (e) {
+    console.error("utmify_webhook_falhou", e);
+  }
+}
+
 async function pagamentoConfirmado(
   db: Admin,
   org: string,
@@ -391,6 +420,8 @@ async function pagamentoConfirmado(
   } else {
     await db.from("subscriptions").insert({ organization_id: org, ...patch } as any as never);
   }
+
+  await utmifyPedido(org, cobrancaId, plano, periodoPago, esperado, metodo, "paid", new Date(`${pagoEm}T12:00:00Z`));
 
   await historico(db, {
     organization_id: org,
