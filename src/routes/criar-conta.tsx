@@ -307,9 +307,7 @@ function CriarConta() {
       const { error } = await supabase.auth.signInWithPassword({
         email: form.email.trim(),
         password: form.senha,
-        options: {
-          captchaToken
-        }
+        options: captchaToken ? { captchaToken } : {}
       });
       if (error) throw new Error("Conta criada. Faça o login para entrar.");
       toast.success(`Conta criada! Teste grátis de ${DIAS_TESTE} dias liberado.`);
@@ -721,6 +719,7 @@ function CriarConta() {
 
                 {erro && <p className="text-sm font-medium text-destructive text-center">{erro}</p>}
                 
+                {exigeCaptcha && (
                 <div className="flex justify-center my-4">
                   <Turnstile 
                     siteKey={turnstileSiteKey()}
@@ -730,6 +729,7 @@ function CriarConta() {
                     theme="dark"
                   />
                 </div>
+                )}
 
                 <Button 
                   type="submit" 
