@@ -488,6 +488,20 @@ async function pagamentoEstornado(db: Admin, org: string, assinatura: any, pgto:
       .from("assinatura_pagamentos")
       .update({ status: "estornado", observacao: "Pagamento estornado no Asaas" })
       .eq("provedor_pagamento_id", cobrancaId);
+
+    const planoRef = (assinatura?.plano ?? null) as Plano | null;
+    if (planoRef) {
+      await utmifyPedido(
+        org,
+        cobrancaId,
+        planoRef,
+        String(assinatura?.periodo ?? "mensal"),
+        numero(pgto["value"]) ?? valorDoPlano(planoRef, assinatura?.periodo ?? "mensal"),
+        texto(pgto["billingType"]),
+        "refunded",
+        new Date(),
+      );
+    }
   }
 
   // Só marca como pendente se não houver outro pagamento confirmado cobrindo o período.
