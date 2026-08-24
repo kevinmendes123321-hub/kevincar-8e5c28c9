@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PLANOS_VALIDOS } from "@/lib/precos.server";
+import { PLANOS_VALIDOS, valorDoPlano } from "@/lib/precos.server";
 import {
   COBRANCA_VAZIA,
   digitos,
@@ -97,9 +97,8 @@ async function registrarPedidoUtmify(entrada: {
       valor: entrada.valor,
       produto: {
         id: `${entrada.plano}_${entrada.periodo}`,
-        name: "",
         nome: `Gestor Pro ${entrada.plano} (${entrada.periodo})`,
-      } as unknown as { id: string; nome: string },
+      },
       cliente,
       utm: cliente.utm,
       pagoEm: entrada.status === "paid" ? new Date() : null,
