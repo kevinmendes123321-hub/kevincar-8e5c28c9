@@ -4,8 +4,9 @@
  */
 import { AsaasError, asaasConfigurado, asaasGet, asaasPost } from "@/lib/asaas.server";
 import { digitos, validarCobranca, type DadosCobranca } from "@/lib/cobranca";
-import { descricaoDoPlano, valorDoPlano } from "@/lib/precos.server";
+import { descricaoDoPlano, nomeDoPlano, valorDoPlano } from "@/lib/precos.server";
 import type { Plano } from "@/lib/planos";
+import { PERIODO_CICLO_ASAAS, normalizarPeriodo, type Periodo } from "@/lib/periodos";
 
 export type OrganizacaoCobranca = {
   id: string;
@@ -166,12 +167,14 @@ function hojeIso() {
 export async function criarCheckoutRecorrente(entrada: {
   org: OrganizacaoCobranca;
   plano: Plano;
+  periodo?: Periodo;
   origem: string;
   /** Customer já existente no Asaas: evita criar cliente duplicado. */
   clienteAsaas?: string | null;
 }): Promise<string> {
   const { org, plano, origem, clienteAsaas } = entrada;
-  const valor = valorDoPlano(plano);
+  const periodo = normalizarPeriodo(entrada.periodo);
+  const valor = valorDoPlano(plano, periodo);
   const pagador = dadosDoPagador(org, false); // Pix não exige endereço no Asaas
 
   const checkout = await asaasPost<AsaasCheckout>("/checkouts", {
@@ -186,8 +189,8 @@ export async function criarCheckoutRecorrente(entrada: {
     },
     items: [
       {
-        name: `Plano ${plano === "basico" ? "Básico" : plano === "premium" ? "Premium" : "Profissional"}`.slice(0, 30),
-        description: descricaoDoPlano(plano).slice(0, 150),
+        name: `Plano ${nomeDoPlano(plano)}`.slice(0, 30),
+        description: descricaoDoPlano(plano, periodo).slice(0, 150),
         quantity: 1,
         value: valor,
         imageBase64: IMAGEM_ITEM,
@@ -200,10 +203,10 @@ export async function criarCheckoutRecorrente(entrada: {
       ? { customer: clienteAsaas }
       : { customerData: { ...pagador, externalReference: org.id } }),
     subscription: {
-      cycle: "MONTHLY",
+      cycle: PERIODO_CICLO_ASAAS[periodo],
       nextDueDate: hojeIso(),
       externalReference: `${org.id}:${plano}`,
-      description: descricaoDoPlano(plano).slice(0, 500),
+      description: descricaoDoPlano(plano, periodo).slice(0, 500),
     },
   });
 
@@ -226,20 +229,22 @@ type AsaasCobranca = { id: string; invoiceUrl?: string; status?: string };
 export async function criarAssinaturaPix(entrada: {
   org: OrganizacaoCobranca;
   plano: Plano;
+  periodo?: Periodo;
   clienteAsaas: string;
   origem: string;
 }): Promise<{ assinaturaId: string; url: string }> {
   const { org, plano, clienteAsaas, origem } = entrada;
-  const valor = valorDoPlano(plano);
+  const periodo = normalizarPeriodo(entrada.periodo);
+  const valor = valorDoPlano(plano, periodo);
   dadosDoPagador(org, false); // valida sem exigir endereço
 
   const assinatura = await asaasPost<AsaasAssinatura>("/subscriptions", {
     customer: clienteAsaas,
     billingType: "PIX",
-    cycle: "MONTHLY",
+    cycle: PERIODO_CICLO_ASAAS[periodo],
     value: valor,
     nextDueDate: hojeIso(),
-    description: descricaoDoPlano(plano).slice(0, 500),
+    description: descricaoDoPlano(plano, periodo).slice(0, 500),
     externalReference: `${org.id}:${plano}`,
     callback: {
       successUrl: `${origem}/plano?checkout=sucesso`,
@@ -272,6 +277,7 @@ export async function criarAssinaturaPix(entrada: {
 export async function processarPagamentoCartao(entrada: {
   org: OrganizacaoCobranca;
   plano: Plano;
+  periodo?: Periodo;
   clienteAsaas: string;
   cartao: {
     holderName: string;
@@ -290,16 +296,17 @@ export async function processarPagamentoCartao(entrada: {
   origem: string;
 }): Promise<{ assinaturaId: string; status: string }> {
   const { org, plano, clienteAsaas, cartao, origem } = entrada;
-  const valor = valorDoPlano(plano);
+  const periodo = normalizarPeriodo(entrada.periodo);
+  const valor = valorDoPlano(plano, periodo);
   const pagador = dadosDoPagador(org, true); // Cartão exige endereço completo na organização
 
   const payload = {
     customer: clienteAsaas,
     billingType: "CREDIT_CARD",
-    cycle: "MONTHLY",
+    cycle: PERIODO_CICLO_ASAAS[periodo],
     value: valor,
     nextDueDate: hojeIso(),
-    description: descricaoDoPlano(plano).slice(0, 500),
+    description: descricaoDoPlano(plano, periodo).slice(0, 500),
     externalReference: `${org.id}:${plano}`,
     creditCard: {
       holderName: cartao.holderName,

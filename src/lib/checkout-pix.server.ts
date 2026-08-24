@@ -9,6 +9,7 @@ import { AsaasError, asaasGet, asaasPost } from "@/lib/asaas.server";
 import { descricaoDoPlano, valorDoPlano } from "@/lib/precos.server";
 import { dadosDoPagador, type OrganizacaoCobranca } from "@/lib/assinatura-asaas.server";
 import type { Plano } from "@/lib/planos";
+import { PERIODO_CICLO_ASAAS, normalizarPeriodo, type Periodo } from "@/lib/periodos";
 
 type AsaasAssinatura = {
   id: string;
@@ -49,6 +50,7 @@ function mesmoValor(a: number | undefined, b: number) {
 async function assinaturaReaproveitavel(
   assinaturaId: string | null,
   plano: Plano,
+  periodo: Periodo,
 ): Promise<string | null> {
   if (!assinaturaId) return null;
   try {
@@ -56,7 +58,7 @@ async function assinaturaReaproveitavel(
     if (!a?.id || a.deleted) return null;
     if (a.status !== "ACTIVE") return null;
     if (a.billingType !== "PIX") return null;
-    if (!mesmoValor(a.value, valorDoPlano(plano))) return null;
+    if (!mesmoValor(a.value, valorDoPlano(plano, periodo))) return null;
     return a.id;
   } catch (e) {
     if (e instanceof AsaasError && e.status === 404) return null;
@@ -67,18 +69,19 @@ async function assinaturaReaproveitavel(
 async function criarAssinatura(entrada: {
   org: OrganizacaoCobranca;
   plano: Plano;
+  periodo: Periodo;
   clienteAsaas: string;
 }): Promise<string> {
-  const { org, plano, clienteAsaas } = entrada;
+  const { org, plano, periodo, clienteAsaas } = entrada;
   dadosDoPagador(org, false); // valida sem exigir endereço
 
   const criada = await asaasPost<AsaasAssinatura>("/subscriptions", {
     customer: clienteAsaas,
     billingType: "PIX",
-    cycle: "MONTHLY",
-    value: valorDoPlano(plano),
+    cycle: PERIODO_CICLO_ASAAS[periodo],
+    value: valorDoPlano(plano, periodo),
     nextDueDate: hojeIso(),
-    description: descricaoDoPlano(plano).slice(0, 500),
+    description: descricaoDoPlano(plano, periodo).slice(0, 500),
     externalReference: `${org.id}:${plano}`,
   });
   if (!criada?.id) {
@@ -119,16 +122,18 @@ export type PagamentoPix = {
 export async function prepararPix(entrada: {
   org: OrganizacaoCobranca;
   plano: Plano;
+  periodo?: Periodo;
   clienteAsaas: string;
   assinaturaSalva: string | null;
 }): Promise<PagamentoPix> {
   const { org, plano, clienteAsaas, assinaturaSalva } = entrada;
+  const periodo = normalizarPeriodo(entrada.periodo);
 
-  let assinaturaId = await assinaturaReaproveitavel(assinaturaSalva, plano);
+  let assinaturaId = await assinaturaReaproveitavel(assinaturaSalva, plano, periodo);
   const reutilizada = Boolean(assinaturaId);
   if (!assinaturaId) {
     // Se a assinatura foi salva mas mudou o valor ou tipo, criamos outra
-    assinaturaId = await criarAssinatura({ org, plano, clienteAsaas });
+    assinaturaId = await criarAssinatura({ org, plano, periodo, clienteAsaas });
   }
 
   let cobranca = await cobrancaAtual(assinaturaId);
@@ -161,7 +166,7 @@ export async function prepararPix(entrada: {
     cobrancaId: cobranca.id,
     status,
     pago,
-    valor: typeof cobranca.value === "number" ? cobranca.value : valorDoPlano(plano),
+    valor: typeof cobranca.value === "number" ? cobranca.value : valorDoPlano(plano, periodo),
     vencimento: cobranca.dueDate ?? null,
     qrImagem: qr.encodedImage ?? null,
     qrPayload: qr.payload ?? null,
