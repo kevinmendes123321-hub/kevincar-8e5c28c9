@@ -25,9 +25,9 @@ export const PERIODO_MESES: Record<Periodo, number> = {
 /** Desconto aplicado sobre o total do período (0 a 1). */
 export const PERIODO_DESCONTO: Record<Periodo, number> = {
   mensal: 0,
-  trimestral: 0.1,
-  semestral: 0.15,
-  anual: 0.25,
+  trimestral: 0.2,
+  semestral: 0.3,
+  anual: 0.5,
 };
 
 /** Ciclo equivalente no Asaas. */
