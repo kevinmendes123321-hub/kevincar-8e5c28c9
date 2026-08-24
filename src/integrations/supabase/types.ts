@@ -1564,6 +1564,7 @@ export type Database = {
           metodo_pagamento: string | null
           observacoes: string | null
           organization_id: string
+          periodo: string
           plano: Database["public"]["Enums"]["plan_tier"]
           provedor: string | null
           provedor_assinatura_id: string | null
@@ -1585,6 +1586,7 @@ export type Database = {
           metodo_pagamento?: string | null
           observacoes?: string | null
           organization_id: string
+          periodo?: string
           plano?: Database["public"]["Enums"]["plan_tier"]
           provedor?: string | null
           provedor_assinatura_id?: string | null
@@ -1606,6 +1608,7 @@ export type Database = {
           metodo_pagamento?: string | null
           observacoes?: string | null
           organization_id?: string
+          periodo?: string
           plano?: Database["public"]["Enums"]["plan_tier"]
           provedor?: string | null
           provedor_assinatura_id?: string | null
