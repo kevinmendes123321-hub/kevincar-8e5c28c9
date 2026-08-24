@@ -160,6 +160,7 @@ function LoginScreen() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const exigeCaptcha = captchaObrigatorio();
 
   useEffect(() => {
     const salvo = lerPreferencia("email");
