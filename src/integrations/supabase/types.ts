@@ -1140,6 +1140,7 @@ export type Database = {
           tipo_negocio_outro: string | null
           uf: string | null
           updated_at: string
+          utm_tracking: Json | null
         }
         Insert: {
           arquivada_em?: string | null
@@ -1165,6 +1166,7 @@ export type Database = {
           tipo_negocio_outro?: string | null
           uf?: string | null
           updated_at?: string
+          utm_tracking?: Json | null
         }
         Update: {
           arquivada_em?: string | null
@@ -1190,6 +1192,7 @@ export type Database = {
           tipo_negocio_outro?: string | null
           uf?: string | null
           updated_at?: string
+          utm_tracking?: Json | null
         }
         Relationships: []
       }
