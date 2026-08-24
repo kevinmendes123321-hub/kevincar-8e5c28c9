@@ -17,18 +17,21 @@ export function UtmifyPixel() {
   }, [publica, pathname]);
 
   useEffect(() => {
-    if (!publica || !UTMIFY_PIXEL_ID) return;
-    if (document.getElementById("utmify-pixel")) return;
+    if (!publica) return;
 
-    (window as unknown as { pixelId?: string }).pixelId = UTMIFY_PIXEL_ID;
+    // Pixel de conversão: só carrega quando o ID estiver configurado.
+    if (UTMIFY_PIXEL_ID && !document.getElementById("utmify-pixel")) {
+      (window as unknown as { pixelId?: string }).pixelId = UTMIFY_PIXEL_ID;
+      const pixel = document.createElement("script");
+      pixel.id = "utmify-pixel";
+      pixel.async = true;
+      pixel.defer = true;
+      pixel.src = "https://cdn.utmify.com.br/scripts/pixel/pixel.js";
+      document.head.appendChild(pixel);
+    }
 
-    const pixel = document.createElement("script");
-    pixel.id = "utmify-pixel";
-    pixel.async = true;
-    pixel.defer = true;
-    pixel.src = "https://cdn.utmify.com.br/scripts/pixel/pixel.js";
-    document.head.appendChild(pixel);
-
+    // Captura de UTMs (script oficial da Utmify).
+    if (document.getElementById("utmify-utms")) return;
     const utms = document.createElement("script");
     utms.id = "utmify-utms";
     utms.async = true;
