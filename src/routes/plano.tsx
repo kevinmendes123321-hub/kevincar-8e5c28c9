@@ -16,6 +16,17 @@ import { PixCheckout } from "@/components/pix-checkout";
 
 import { PLANOS_VENDA } from "@/lib/vendas";
 import { PLANO_LABEL, type Plano } from "@/lib/planos";
+import {
+  PERIODOS,
+  PERIODO_DESCONTO,
+  PERIODO_LABEL,
+  PERIODO_MESES,
+  normalizarPeriodo,
+  sufixoPeriodo,
+  valorDoPeriodo,
+  valorEquivalenteMensal,
+  type Periodo,
+} from "@/lib/periodos";
 import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { validarCobranca } from "@/lib/cobranca";
@@ -59,6 +70,7 @@ function PlanoPage() {
     recarregar,
   } = useAcesso();
 
+  const [periodo, setPeriodo] = useState<Periodo>("mensal");
   const [carregando, setCarregando] = useState<Plano | null>(null);
   const [planoEmCheckout, setPlanoEmCheckout] = useState<Plano | null>(null);
   const [cobrancaOk, setCobrancaOk] = useState(false);
@@ -120,7 +132,7 @@ function PlanoPage() {
     if (metodo === "pix") {
       setCarregando(planoEmCheckout);
       try {
-        const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix" } });
+        const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix", periodo } });
         setPixData(res);
         setEtapaCheckout("pix");
       } catch (err: any) {
@@ -175,7 +187,7 @@ function PlanoPage() {
   async function handleCartaoSubmit(data: CartaoData, plano: Plano) {
     setProcessandoPagamento(true);
     try {
-      const res = await fetchCartao({ data: { plano, cartao: data } });
+      const res = await fetchCartao({ data: { plano, periodo, cartao: data } });
       if (res.aprovado) {
         setCartaoAprovado(true);
         toast.success("Assinatura realizada com sucesso!");
@@ -239,6 +251,9 @@ function PlanoPage() {
               {planoEfetivo && (
                 <Badge variant="outline" className="border-success/30 bg-success/10 text-success">
                   Plano {PLANO_LABEL[planoEfetivo]}
+                  {status === "ativa" && assinatura?.periodo
+                    ? ` · ${PERIODO_LABEL[normalizarPeriodo(assinatura.periodo)]}`
+                    : ""}
                 </Badge>
               )}
             </div>
@@ -324,6 +339,38 @@ function PlanoPage() {
         </div>
       )}
 
+      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-border/50 bg-card/40 p-1.5 sm:gap-2 sm:p-2">
+        {PERIODOS.map((op) => {
+          const ativo = periodo === op;
+          return (
+            <button
+              key={op}
+              type="button"
+              onClick={() => setPeriodo(op)}
+              aria-pressed={ativo}
+              className={cn(
+                "flex flex-col items-center justify-center rounded-xl px-1 py-2 text-center transition-all sm:px-3 sm:py-2.5",
+                ativo
+                  ? "border border-success/40 bg-success/15 text-success shadow-sm"
+                  : "border border-transparent text-muted-foreground hover:bg-background/60"
+              )}
+            >
+              <span className="text-[11px] font-bold leading-tight sm:text-sm">
+                {PERIODO_LABEL[op]}
+              </span>
+              <span
+                className={cn(
+                  "mt-0.5 text-[9px] font-medium leading-tight sm:text-[10px]",
+                  ativo ? "text-success/80" : "text-muted-foreground/70"
+                )}
+              >
+                {op === "mensal" ? "Sem desconto" : `${Math.round(PERIODO_DESCONTO[op] * 100)}% OFF`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid items-stretch gap-6 md:grid-cols-3">
         {PLANOS_VENDA.map((p) => {
           const atual = status === "ativa" && planoEfetivo === p.id;
@@ -354,10 +401,19 @@ function PlanoPage() {
                 <div className="mt-4 flex items-baseline gap-1">
                   <span className="text-sm font-medium text-muted-foreground">R$</span>
                   <span className="text-4xl font-black text-foreground">
-                    {moedaParaCampo(p.preco)}
+                    {moedaParaCampo(valorDoPeriodo(p.preco, periodo))}
                   </span>
-                  <span className="text-sm font-medium text-muted-foreground">/mês</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {sufixoPeriodo(periodo)}
+                  </span>
                 </div>
+
+                {periodo !== "mensal" && (
+                  <p className="mt-1 text-[11px] font-medium text-success">
+                    Equivale a R$ {moedaParaCampo(valorEquivalenteMensal(p.preco, periodo))}/mês •
+                    {" "}Economize {Math.round(PERIODO_DESCONTO[periodo] * 100)}%
+                  </p>
+                )}
 
                 <div className="mt-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
                   Até {p.usuarios} {p.usuarios === 1 ? "usuário" : "usuários"} com login · OS ILIMITADAS
@@ -627,9 +683,15 @@ function PlanoPage() {
                         </Button>
                         
                         <p className="mt-1 text-center text-[10px] text-muted-foreground">
-                          Ao confirmar, você autoriza a cobrança recorrente mensal de{" "}
+                          Ao confirmar, você autoriza a cobrança recorrente{" "}
+                          {periodo === "mensal" ? "mensal" : `a cada ${PERIODO_MESES[periodo]} meses`} de{" "}
                           <span className="font-bold text-foreground">
-                            {moedaParaCampo(PLANOS_VENDA.find((p) => p.id === planoEmCheckout)?.preco || 0)}
+                            {moedaParaCampo(
+                              valorDoPeriodo(
+                                PLANOS_VENDA.find((p) => p.id === planoEmCheckout)?.preco || 0,
+                                periodo
+                              )
+                            )}
                           </span>{" "}
                           no seu cartão.
                         </p>

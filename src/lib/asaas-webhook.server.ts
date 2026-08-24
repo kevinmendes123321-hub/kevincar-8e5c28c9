@@ -8,6 +8,7 @@
  * - nenhum dado é apagado: cancelamento/estorno só mudam status e histórico.
  */
 import { PLANOS_VALIDOS, valorDoPlano } from "@/lib/precos.server";
+import { PERIODOS } from "@/lib/periodos";
 import type { Plano } from "@/lib/planos";
 
 const CARENCIA_DIAS = 3;
@@ -325,11 +326,15 @@ async function pagamentoConfirmado(
     ((assinatura?.plano ?? null) as Plano | null);
   if (!plano) throw new Error("plano_nao_identificado");
 
-  const esperado = valorDoPlano(plano);
+  // O valor pago precisa bater com o plano em algum dos períodos vendidos
+  // (mensal, trimestral, semestral ou anual). O período reconhecido é o que
+  // fica registrado na assinatura.
   const recebido = numero(pgto["value"]);
-  if (recebido === null || Math.abs(recebido - esperado) > 0.01) {
-    throw new Error("valor_divergente_do_plano");
-  }
+  const periodoPago = recebido === null
+    ? null
+    : (PERIODOS.find((p) => Math.abs(recebido - valorDoPlano(plano, p)) <= 0.01) ?? null);
+  if (!periodoPago) throw new Error("valor_divergente_do_plano");
+  const esperado = valorDoPlano(plano, periodoPago);
 
   const pagoEm = dataIso(pgto["paymentDate"]) ?? dataIso(pgto["confirmedDate"]) ?? hoje();
   const vencimento = dataIso(pgto["dueDate"]);
@@ -368,6 +373,7 @@ async function pagamentoConfirmado(
   const patch: Json = {
     provedor: "asaas",
     plano,
+    periodo: periodoPago,
     status: "ativa",
     valor_mensal: esperado,
     status_pagamento: "confirmado",

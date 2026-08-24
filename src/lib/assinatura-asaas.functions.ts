@@ -10,14 +10,19 @@ import {
   type DadosCobranca,
 } from "@/lib/cobranca";
 import type { Plano } from "@/lib/planos";
+import { normalizarPeriodo, type Periodo } from "@/lib/periodos";
 
 type Ctx = { supabase: any; userId: string; claims: Record<string, unknown> };
 
 export type FormaPagamento = "cartao" | "pix";
 const FORMAS: FormaPagamento[] = ["cartao", "pix"];
 
-function parsePlano(entrada: unknown): { plano: Plano; forma: FormaPagamento } {
-  const e = entrada as { plano?: unknown; forma?: unknown } | null;
+function parsePlano(entrada: unknown): {
+  plano: Plano;
+  forma: FormaPagamento;
+  periodo: Periodo;
+} {
+  const e = entrada as { plano?: unknown; forma?: unknown; periodo?: unknown } | null;
   const plano = e?.plano;
   if (typeof plano !== "string" || !(PLANOS_VALIDOS as string[]).includes(plano)) {
     throw new Error("Plano inválido.");
@@ -25,7 +30,7 @@ function parsePlano(entrada: unknown): { plano: Plano; forma: FormaPagamento } {
   const forma = typeof e?.forma === "string" && (FORMAS as string[]).includes(e.forma)
     ? (e.forma as FormaPagamento)
     : "cartao";
-  return { plano: plano as Plano, forma };
+  return { plano: plano as Plano, forma, periodo: normalizarPeriodo(e?.periodo) };
 }
 
 /**
@@ -54,7 +59,7 @@ async function organizacaoDoDono(ctx: Ctx) {
 
   const { data: assinatura } = await supabaseAdmin
     .from("subscriptions")
-    .select("id, plano, status, provedor, provedor_cliente_id, provedor_assinatura_id")
+    .select("id, plano, periodo, status, provedor, provedor_cliente_id, provedor_assinatura_id")
     .eq("organization_id", membro.organization_id)
     .maybeSingle();
 
@@ -109,6 +114,7 @@ export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
       const { assinaturaId, url } = await criarAssinaturaPix({
         org,
         plano: data.plano,
+        periodo: data.periodo,
         clienteAsaas: clienteId,
         origem: origemDaRequisicao(),
       });
@@ -124,6 +130,7 @@ export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
             provedor_cliente_id: clienteId,
             provedor_assinatura_id: assinaturaId,
             metodo_pagamento: "PIX",
+            periodo: data.periodo,
           })
           .eq("id", assinatura.id);
       }
@@ -137,9 +144,17 @@ export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
       return { url };
     }
 
+    if (assinatura) {
+      await supabaseAdmin
+        .from("subscriptions")
+        .update({ periodo: data.periodo })
+        .eq("id", assinatura.id);
+    }
+
     const url = await criarCheckoutRecorrente({
       org,
       plano: data.plano,
+      periodo: data.periodo,
       origem: origemDaRequisicao(),
       clienteAsaas: clienteId,
     });
@@ -174,6 +189,7 @@ export const prepararPagamentoPix = createServerFn({ method: "POST" })
     const pix = await prepararPix({
       org,
       plano: data.plano,
+      periodo: data.periodo,
       clienteAsaas: clienteId,
       assinaturaSalva: assinatura?.provedor_assinatura_id ?? null,
     });
@@ -188,6 +204,7 @@ export const prepararPagamentoPix = createServerFn({ method: "POST" })
           provedor_cliente_id: clienteId,
           provedor_assinatura_id: pix.assinaturaId,
           metodo_pagamento: "PIX",
+          periodo: data.periodo,
         })
         .eq("id", assinatura.id);
     }
@@ -384,6 +401,7 @@ export const salvarDadosCobranca = createServerFn({ method: "POST" })
 
 function parseCheckoutCartao(entrada: unknown): {
   plano: Plano;
+  periodo: Periodo;
   cartao: {
     holderName: string;
     number: string;
@@ -399,7 +417,11 @@ function parseCheckoutCartao(entrada: unknown): {
     uf?: string;
   };
 } {
-  const e = entrada as { plano?: unknown; cartao?: Record<string, unknown> } | null;
+  const e = entrada as {
+    plano?: unknown;
+    periodo?: unknown;
+    cartao?: Record<string, unknown>;
+  } | null;
   const plano = e?.plano;
   if (typeof plano !== "string" || !(PLANOS_VALIDOS as string[]).includes(plano)) {
     throw new Error("Plano inválido.");
@@ -411,6 +433,7 @@ function parseCheckoutCartao(entrada: unknown): {
 
   return {
     plano: plano as Plano,
+    periodo: normalizarPeriodo(e?.periodo),
     cartao: {
       holderName: texto(c["holderName"]),
       number: digitos(c["number"]),
@@ -454,6 +477,7 @@ export const confirmarPagamentoCartao = createServerFn({ method: "POST" })
     const res = await processarPagamentoCartao({
       org,
       plano: data.plano,
+      periodo: data.periodo,
       clienteAsaas: clienteId,
       cartao: data.cartao,
       origem: origemDaRequisicao(),
@@ -468,6 +492,7 @@ export const confirmarPagamentoCartao = createServerFn({ method: "POST" })
           provedor_cliente_id: clienteId,
           provedor_assinatura_id: res.assinaturaId,
           metodo_pagamento: "CREDIT_CARD",
+          periodo: data.periodo,
         })
         .eq("id", assinatura.id);
     }
