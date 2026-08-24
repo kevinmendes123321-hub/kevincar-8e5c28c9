@@ -50,7 +50,7 @@ function RecuperarSenha() {
     setErro(null);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/nova-senha`,
-      captchaToken
+      ...(captchaToken ? { captchaToken } : {}),
     });
     if (error) setErro("Não foi possível enviar o link. Tente novamente.");
     else setEnviado(true);
@@ -131,6 +131,7 @@ function RecuperarSenha() {
                   </div>
                 )}
 
+                {exigeCaptcha && (
                 <div className="flex justify-center my-4">
                   <Turnstile 
                     siteKey={turnstileSiteKey()}
@@ -140,6 +141,7 @@ function RecuperarSenha() {
                     theme="dark"
                   />
                 </div>
+                )}
 
                 <Button 
                   type="submit" 
