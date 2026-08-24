@@ -14,6 +14,7 @@ import { PaginaVendas } from "@/components/marketing/pagina-vendas";
 import { PwaInstallButton } from "@/components/pwa-install";
 import { useAcesso } from "@/hooks/use-acesso";
 import { Turnstile } from "@/components/turnstile";
+import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
 /** Detecta se o app está aberto instalado (PWA/standalone) ou veio do atalho. */
 function useModoAplicativo() {
@@ -169,7 +170,7 @@ function LoginScreen() {
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
-    if (!captchaToken) {
+    if (exigeCaptcha && !captchaToken) {
       setErro("Por favor, conclua a verificação de segurança.");
       return;
     }
@@ -184,9 +185,7 @@ function LoginScreen() {
       const { error } = await supabase.auth.signInWithPassword({ 
         email: email.trim(), 
         password: senha,
-        options: {
-          captchaToken
-        }
+        options: captchaToken ? { captchaToken } : {}
       });
       
       if (error) setErro("E-mail ou senha inválidos.");
@@ -292,9 +291,10 @@ function LoginScreen() {
             )}
 
             {/* Verificação Turnstile */}
+            {exigeCaptcha && (
             <div className="pt-2">
               <Turnstile 
-                siteKey="0x4AAAAAAEZkFzGyjySoRXnN" 
+                siteKey={turnstileSiteKey()} 
                 onSuccess={(token) => {
                   setCaptchaToken(token);
                   setErro(null);
@@ -304,12 +304,13 @@ function LoginScreen() {
                 theme="dark"
               />
             </div>
+            )}
 
             {/* Botão Entrar */}
             <Button 
               type="submit" 
               className="h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.01] hover:bg-primary/90 active:scale-[0.98]" 
-              disabled={carregando || !captchaToken}
+              disabled={carregando || (exigeCaptcha && !captchaToken)}
             >
               {carregando ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

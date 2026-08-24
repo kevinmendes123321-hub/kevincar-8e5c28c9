@@ -34,6 +34,7 @@ import {
 } from "@/lib/onboarding.functions";
 import { DIAS_TESTE, SEGMENTOS } from "@/lib/onboarding.server";
 import { Turnstile } from "@/components/turnstile";
+import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
 export const Route = createFileRoute("/criar-conta")({
   head: () => ({
@@ -88,6 +89,7 @@ function CriarConta() {
   const [erroDoc, setErroDoc] = useState<string | null>(null);
   const [checandoDoc, setChecandoDoc] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const exigeCaptcha = captchaObrigatorio();
 
   const [docTipo, setDocTipo] = useState<DocTipo>("cpf");
   const [form, setForm] = useState({
@@ -277,7 +279,7 @@ function CriarConta() {
     e.preventDefault();
     setErro(null);
     if (!form.segmento) return setErro("Selecione o segmento da empresa.");
-    if (!captchaToken) return setErro("Conclua a verificação de segurança.");
+    if (exigeCaptcha && !captchaToken) return setErro("Conclua a verificação de segurança.");
     
     setEnviando(true);
     try {
@@ -721,7 +723,7 @@ function CriarConta() {
                 
                 <div className="flex justify-center my-4">
                   <Turnstile 
-                    siteKey="0x4AAAAAAEZkFzGyjySoRXnN"
+                    siteKey={turnstileSiteKey()}
                     onSuccess={setCaptchaToken}
                     onExpire={() => setCaptchaToken(null)}
                     onError={() => setErro("Erro na verificação de segurança.")}
@@ -732,7 +734,7 @@ function CriarConta() {
                 <Button 
                   type="submit" 
                   className="h-12 w-full rounded-xl bg-gradient-to-r from-success to-success/80 font-bold text-white shadow-lg shadow-success/20 transition-all hover:scale-[1.01]" 
-                  disabled={enviando || !captchaToken}
+                  disabled={enviando || (exigeCaptcha && !captchaToken)}
                 >
                   {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Finalizar Cadastro"}
                 </Button>
