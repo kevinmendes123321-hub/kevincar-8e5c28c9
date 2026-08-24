@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { lerUtmSalvas } from "@/lib/utmify";
 import { erroSenha, SENHAS_DIFERENTES } from "@/lib/senha-forte";
 import { RequisitosSenha } from "@/components/requisitos-senha";
 import {
@@ -302,6 +303,7 @@ function CriarConta() {
           bairro: form.bairro.trim(),
           cidade: form.cidade.trim(),
           uf: form.uf,
+          utm: lerUtmSalvas() as Record<string, string>,
         },
       });
       const { error } = await supabase.auth.signInWithPassword({
