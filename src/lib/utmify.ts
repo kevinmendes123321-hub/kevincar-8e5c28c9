@@ -6,7 +6,8 @@
  */
 
 export const UTMIFY_PIXEL_ID =
-  (import.meta.env["VITE_UTMIFY_PIXEL_ID"] as string | undefined)?.trim() || "";
+  (import.meta.env["VITE_UTMIFY_PIXEL_ID"] as string | undefined)?.trim() ||
+  "6a8cd66293e799225eb04ca7";
 
 /** Rotas públicas onde o pixel é carregado. */
 export const ROTAS_PUBLICAS_UTMIFY = [
