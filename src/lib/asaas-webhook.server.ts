@@ -578,6 +578,12 @@ async function pagamentoEstornado(db: Admin, org: string, assinatura: any, pgto:
     status_anterior: assinatura?.status ?? null,
     status_novo: assinatura?.status ?? null,
   });
+
+  await avisarPorEmail(db, org, "estornado", {
+    plano: assinatura?.plano ?? null,
+    periodo: assinatura?.periodo ?? null,
+    valor: numero(pgto["value"]),
+  });
 }
 
 async function assinaturaSincronizar(
