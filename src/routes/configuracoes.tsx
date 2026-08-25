@@ -170,6 +170,143 @@ function ConfiguracoesPage() {
   );
 }
 
+function DadosOficinaCard() {
+  const { data: org, isLoading } = useOrganizacao();
+  const { contexto, pode } = useAcesso();
+  const queryClient = useQueryClient();
+  const salvar = useServerFn(atualizarDadosOficina);
+
+  const [form, setForm] = useState({
+    nome: "",
+    responsavel: "",
+    telefone: "",
+    email: "",
+  });
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    if (org) {
+      setForm({
+        nome: org.nome ?? "",
+        responsavel: contexto?.organizacao_responsavel ?? "",
+        telefone: mascararTelefone(contexto?.organizacao_telefone),
+        email: contexto?.organizacao_email ?? "",
+      });
+    }
+  }, [org, contexto]);
+
+  const set = (campo: keyof typeof form, valor: string) =>
+    setForm((f) => ({ ...f, [campo]: valor }));
+
+  async function handleSalvar() {
+    setSalvando(true);
+    try {
+      await salvar({
+        data: {
+          dados: {
+            nome: form.nome,
+            responsavel: form.responsavel,
+            telefone: form.telefone,
+            email: form.email,
+          },
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: ["organizacao-atual"] });
+      queryClient.invalidateQueries({ queryKey: ["contexto-acesso"] });
+      toast.success("Dados da oficina atualizados.");
+    } catch (error: any) {
+      toast.error(error?.message || "Erro ao salvar dados da oficina.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <Card className="border-border bg-card shadow-sm rounded-2xl overflow-hidden dark:border-emerald-900/20 dark:bg-card/50">
+        <CardContent className="p-8 flex justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-border bg-card shadow-sm rounded-2xl overflow-hidden dark:border-emerald-900/20 dark:bg-card/50">
+      <CardHeader className="border-b border-border pb-4 dark:border-emerald-900/10">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:border-emerald-900/50 dark:text-emerald-500">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <CardTitle className="text-base font-bold">Dados da Oficina / Negócio</CardTitle>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6 p-5">
+        <p className="text-sm text-slate-800 dark:text-muted-foreground leading-relaxed">
+          Mantenha as informações principais da sua oficina atualizadas. Elas aparecem no cabeçalho e no menu lateral.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Nome da Oficina / Empresa</Label>
+            <Input
+              value={form.nome}
+              onChange={(e) => set("nome", e.target.value)}
+              placeholder="Ex: Oficina do João"
+              disabled={!pode("configuracoes.editar")}
+            />
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Nome do Responsável</Label>
+            <Input
+              value={form.responsavel}
+              onChange={(e) => set("responsavel", e.target.value)}
+              placeholder="Ex: João da Silva"
+              disabled={!pode("configuracoes.editar")}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Telefone / WhatsApp comercial</Label>
+            <Input
+              value={form.telefone}
+              onChange={(e) => set("telefone", mascararTelefone(e.target.value))}
+              placeholder="(00) 00000-0000"
+              type="tel"
+              disabled={!pode("configuracoes.editar")}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">E-mail comercial</Label>
+            <Input
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+              placeholder="email@exemplo.com"
+              type="email"
+              disabled={!pode("configuracoes.editar")}
+            />
+          </div>
+        </div>
+
+        {pode("configuracoes.editar") && (
+          <div className="pt-2 flex justify-end">
+            <Button
+              onClick={handleSalvar}
+              disabled={salvando || !form.nome.trim()}
+              className="bg-primary hover:bg-primary-dark text-primary-foreground rounded-xl px-8 shadow-lg"
+            >
+              {salvando ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              Salvar Dados da Oficina
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function MetaMensalCard() {
   const location = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
