@@ -786,9 +786,8 @@ function Dashboard() {
               key={kpi.id}
               layoutId={`kpi-${kpi.id}`}
               className={cn(
-                "group relative overflow-hidden rounded-[2.5rem] border border-slate-200 bg-white p-[1px] shadow-sm transition-all duration-500 hover:border-primary/30 dark:border-white/5 dark:bg-[#06130D]/40 dark:shadow-2xl",
+                "relative overflow-hidden rounded-[2.5rem] border border-slate-200 bg-white p-[1px] shadow-sm transition-all duration-500 dark:border-white/5 dark:bg-[#06130D]/40 dark:shadow-2xl",
                 isLarge && "sm:col-span-2",
-                !editando && "cursor-pointer",
                 editando && "cursor-move ring-1 ring-dashed ring-primary/40"
               )}
               draggable={editando}
@@ -797,65 +796,8 @@ function Dashboard() {
                 if (editando) e.preventDefault();
               }}
               onDrop={() => soltarEm(kpi.id)}
-              onClick={() => {
-                if (editando) return;
-                
-                // 1. Faturado hoje: Abrir os lançamentos filtrados somente pela data de hoje.
-                if (kpi.id === "hoje") {
-                  const dataHoje = format(hoje, "yyyy-MM-dd");
-                  navigate({ to: "/ordens", search: { inicio: dataHoje, fim: dataHoje } });
-                  return;
-                }
-
-                // 2. Faturamento total: Abrir todos os lançamentos referentes ao período atualmente selecionado.
-                // 3. Recebido: Abrir os lançamentos pagos do período selecionado.
-                // 4. Pendente: Abrir os lançamentos pendentes ou em aberto do período selecionado.
-                if (kpi.id === "faturamento" || kpi.id === "recebido" || kpi.id === "pendente") {
-                  const searchParams: any = {
-                    inicio: range?.start ? format(range.start, "yyyy-MM-dd") : undefined,
-                    fim: range?.end ? format(range.end, "yyyy-MM-dd") : undefined
-                  };
-                  if (kpi.id === "recebido") searchParams.pago = "sim";
-                  if (kpi.id === "pendente") searchParams.pago = "nao";
-                  navigate({ to: "/ordens", search: searchParams });
-                  return;
-                }
-
-                // 5. Arrecadado com scanner: Abrir os lançamentos referentes aos serviços de scanner.
-                if (kpi.id === "scanner") {
-                  navigate({ to: "/ordens", search: { busca: "scanner" } });
-                  return;
-                }
-
-                // 6. Veículos em andamento: Abrir as ordens ou lançamentos referentes aos veículos que ainda estão em andamento.
-                if (kpi.id === "veiculos" || kpi.id === "servicos_andamento") {
-                  navigate({ to: "/ordens", search: { status: "em_servico" } });
-                  return;
-                }
-
-                // 7. Despesas: Abrir a listagem de despesas do período selecionado.
-                if (kpi.id === "despesas") {
-                  navigate({ to: "/relatorios" });
-                  return;
-                }
-
-                // 8. Meta do mês: Abrir diretamente a página Configurações e posicionar o usuário na seção “Meta do mês”.
-                if (kpi.id === "meta") {
-                  navigate({ to: "/configuracoes", hash: "meta-mensal" });
-                  return;
-                }
-
-                // 9. Faturamento x mês anterior: Abrir os lançamentos do mês anterior.
-                if (kpi.id === "comparacao") {
-                  const ref = subMonths(hoje, 1);
-                  const dataInicio = format(startOfMonth(ref), "yyyy-MM-dd");
-                  const dataFim = format(endOfMonth(ref), "yyyy-MM-dd");
-                  navigate({ to: "/ordens", search: { inicio: dataInicio, fim: dataFim } });
-                  return;
-                }
-              }}
             >
-              <div className="relative h-full w-full rounded-[2.4rem] bg-white transition-colors duration-500 group-hover:bg-slate-50 dark:bg-[#06130D]/60 dark:backdrop-blur-2xl dark:group-hover:bg-[#0A1F15]/80">
+              <div className="relative h-full w-full rounded-[2.4rem] bg-white transition-colors duration-500 dark:bg-[#06130D]/60 dark:backdrop-blur-2xl">
                 <Card className="border-none bg-transparent shadow-none">
                   {isLarge && (
                     <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/5 blur-3xl" />
@@ -888,7 +830,7 @@ function Dashboard() {
                       {!editando && (
                         <div
                           className={cn(
-                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-inner transition-transform group-hover:scale-110",
+                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-inner",
                             "bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary",
                           )}
                         >
@@ -901,7 +843,7 @@ function Dashboard() {
                     </div>
 
                     {hasSparkline && (
-                      <div className="mt-1 h-12 w-full opacity-80 transition-opacity group-hover:opacity-100">
+                      <div className="mt-1 h-12 w-full opacity-80">
                         {carregando ? (
                           <Skeleton className="h-12 w-full" />
                         ) : (
@@ -970,32 +912,15 @@ function Dashboard() {
             .map((kpi) => (
               <motion.div
                 key={kpi.id}
-                whileHover={{ y: -4 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className={cn(
-                  "group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-[1px] transition-all hover:border-primary/20 dark:border-primary/5 dark:bg-[#06130D]/40 dark:border-white/5",
-                  !editando && "cursor-pointer"
+                  "relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-[1px] transition-all dark:border-primary/5 dark:bg-[#06130D]/40 dark:border-white/5"
                 )}
-                onClick={() => {
-                  if (editando) return;
-                  
-                  // Veículos em andamento (mini cards)
-                  if (kpi.id === "veiculos" || kpi.id === "servicos_andamento") {
-                    navigate({ to: "/ordens", search: { status: "em_servico" } });
-                  } else if (kpi.id === "servicos_total") {
-                    navigate({ to: "/ordens", search: { 
-                      inicio: range?.start ? format(range.start, "yyyy-MM-dd") : undefined,
-                      fim: range?.end ? format(range.end, "yyyy-MM-dd") : undefined
-                    } });
-                  } else if (kpi.id === "clientes") {
-                    navigate({ to: "/clientes" });
-                  }
-                }}
               >
-                <div className="h-full w-full rounded-[15px] bg-white transition-colors group-hover:bg-slate-50 dark:bg-[#06130D]/60 dark:backdrop-blur-md dark:group-hover:bg-[#0A1F15]/80">
+                <div className="h-full w-full rounded-[15px] bg-white transition-colors dark:bg-[#06130D]/60 dark:backdrop-blur-md">
                   <Card className="border-none bg-transparent shadow-none">
                     <CardContent className="flex items-center gap-3 p-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary transition-transform group-hover:scale-110">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary">
                         <kpi.icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
