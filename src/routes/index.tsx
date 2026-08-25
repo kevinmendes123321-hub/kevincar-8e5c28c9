@@ -293,7 +293,7 @@ function Dashboard() {
 
   const faturadoHoje = useMemo(() => {
     return lancamentos
-      .filter((l) => String(l.data ?? "").slice(0, 10) === hojeISO)
+      .filter((l) => l.data === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
   }, [lancamentos, hojeISO]);
 

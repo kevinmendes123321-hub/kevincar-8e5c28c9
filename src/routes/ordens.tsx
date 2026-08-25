@@ -1,4 +1,4 @@
-import { invalidarLancamentos } from "@/lib/dashboard-cache";
+import { dataHojeSP, invalidarLancamentos } from "@/lib/dashboard-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -229,7 +229,7 @@ const SITUACOES_PAGAMENTO = [
 ];
 
 const formVazio = {
-  data: new Date().toISOString().slice(0, 10),
+  data: dataHojeSP(),
   veiculo: "",
   placa: "",
   marca: "",
@@ -305,7 +305,7 @@ function ServicosPage() {
   const [lendoPlaca, setLendoPlaca] = useState(false);
   const inputFoto = useRef<HTMLInputElement>(null);
   const lerPlacaFn = useServerFn(lerPlaca);
-  const [form, setForm] = useState(formVazio);
+  const [form, setForm] = useState(() => ({ ...formVazio, data: dataHojeSP() }));
   const [veiculoId, setVeiculoId] = useState<string | null>(null);
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [clienteDialogAberto, setClienteDialogAberto] = useState(false);
@@ -366,7 +366,7 @@ function ServicosPage() {
   );
 
   function abrirNovo() {
-    setForm({ ...formVazio, data: new Date().toISOString().slice(0, 10) });
+    setForm({ ...formVazio, data: dataHojeSP() });
     setItens([]);
     setVeiculoId(null);
     setClienteId(null);
@@ -722,7 +722,7 @@ function ServicosPage() {
       setAberto(false);
       setEditandoId(null);
       setEtapa(1);
-      setForm({ ...formVazio, data: new Date().toISOString().slice(0, 10) });
+      setForm({ ...formVazio, data: dataHojeSP() });
       setItens([]);
       invalidarLancamentos(queryClient);
       queryClient.invalidateQueries({ queryKey: ["veiculos"] });
@@ -1126,7 +1126,13 @@ function ServicosPage() {
         </Button>
       </div>
 
-      <Dialog open={aberto} onOpenChange={setAberto}>
+      <Dialog
+        open={aberto}
+        onOpenChange={(open) => {
+          setAberto(open);
+          if (!open) void invalidarLancamentos(queryClient);
+        }}
+      >
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-[95vw] overflow-hidden flex flex-col p-0 sm:max-w-2xl rounded-[18px] border-primary/20 bg-card shadow-2xl">
           <DialogHeader className="p-6 pb-2">
             <div className="flex items-center gap-4">
