@@ -22,7 +22,10 @@ export type PedidoUtmify = {
     email: string | null;
     telefone?: string | null;
     documento?: string | null;
+    /** A Utmify recusa o pedido quando customer.ip vem nulo. */
+    ip?: string | null;
   };
+
   utm?: Record<string, unknown> | null;
   criadoEm?: Date;
   pagoEm?: Date | null;
@@ -52,10 +55,31 @@ function tracking(utm: Record<string, unknown> | null | undefined) {
 
 export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
   const token = process.env["UTMIFY_API_TOKEN"];
-  if (!token) return;
+
+  console.log("[utmify] preparando envio", {
+    orderId: pedido.orderId,
+    status: pedido.status,
+    paymentMethod: pedido.paymentMethod,
+    valor: pedido.valor,
+    token_presente: Boolean(token && token.trim()),
+  });
+
+  if (!token || !token.trim()) {
+    console.error(
+      "[utmify] ENVIO CANCELADO: UTMIFY_API_TOKEN ausente ou vazio no ambiente do servidor.",
+      { orderId: pedido.orderId },
+    );
+    return;
+  }
 
   const criadoEm = pedido.criadoEm ?? new Date();
   const total = centavos(pedido.valor);
+
+  if (!pedido.cliente.email) {
+    console.warn("[utmify] cliente sem e-mail — a Utmify pode rejeitar o pedido", {
+      orderId: pedido.orderId,
+    });
+  }
 
   const body = {
     orderId: pedido.orderId,
@@ -71,7 +95,7 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
       phone: pedido.cliente.telefone ?? null,
       document: pedido.cliente.documento ?? null,
       country: "BR",
-      ip: null,
+      ip: pedido.cliente.ip || "0.0.0.0",
     },
     products: [
       {
@@ -93,19 +117,38 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
     isTest: false,
   };
 
+  console.log("[utmify] enviando payload:", JSON.stringify(body));
+
+  // Timeout curto: a Utmify nunca pode segurar a resposta ao usuário.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
   try {
     const res = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-token": token },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
-    if (!res.ok) {
-      console.error("utmify_falha", res.status, (await res.text()).slice(0, 300));
+    const texto = await res.text();
+    if (res.ok) {
+      console.log("[utmify] resposta OK", res.status, texto.slice(0, 500));
+    } else {
+      console.error("[utmify] resposta ERRO", res.status, texto.slice(0, 1000), {
+        orderId: pedido.orderId,
+        endpoint: ENDPOINT,
+      });
     }
   } catch (e) {
-    console.error("utmify_erro", e);
+    console.error("[utmify] falha de rede/timeout", {
+      orderId: pedido.orderId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
+  } finally {
+    clearTimeout(timer);
   }
 }
+
 
 /** Busca os dados da empresa usados na atribuição da venda. */
 export async function dadosUtmifyDaOrg(org: string) {
@@ -115,12 +158,14 @@ export async function dadosUtmifyDaOrg(org: string) {
     .select("responsavel, nome, email, telefone, cnpj_digitos, cpf_digitos, utm_tracking")
     .eq("id", org)
     .maybeSingle();
+  const utm = (data?.utm_tracking ?? null) as Record<string, unknown> | null;
   return {
     nome: (data?.responsavel || data?.nome || null) as string | null,
     email: (data?.email ?? null) as string | null,
     telefone: (data?.telefone ?? null) as string | null,
     documento: (data?.cnpj_digitos || data?.cpf_digitos || null) as string | null,
-    utm: (data?.utm_tracking ?? null) as Record<string, unknown> | null,
+    ip: (typeof utm?.["_ip"] === "string" ? (utm["_ip"] as string) : null),
+    utm,
   };
 }
 
@@ -129,8 +174,19 @@ export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): 
   if (!org || !utm || Object.keys(utm).length === 0) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("organizations").update({ utm_tracking: utm }).eq("id", org);
+    // Mescla com o que já estava gravado para não perder UTMs anteriores.
+    const { data } = await supabaseAdmin
+      .from("organizations")
+      .select("utm_tracking")
+      .eq("id", org)
+      .maybeSingle();
+    const atual = (data?.utm_tracking ?? {}) as Record<string, unknown>;
+    await supabaseAdmin
+      .from("organizations")
+      .update({ utm_tracking: { ...atual, ...utm } as any })
+      .eq("id", org);
   } catch (e) {
-    console.error("utmify_utm_salvar_falhou", e);
+    console.error("[utmify] falha ao salvar UTMs da empresa", e);
   }
+
 }

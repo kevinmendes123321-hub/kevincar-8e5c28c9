@@ -322,6 +322,14 @@ async function utmifyPedido(
   quando: Date,
 ) {
   try {
+    console.log("[utmify] espelhando pedido do webhook", {
+      orderId: cobrancaId,
+      status,
+      metodo,
+      valor,
+      plano,
+      periodo,
+    });
     const { enviarPedidoUtmify, dadosUtmifyDaOrg } = await import("@/lib/utmify.server");
     const cliente = await dadosUtmifyDaOrg(org);
     await enviarPedidoUtmify({
@@ -334,9 +342,14 @@ async function utmifyPedido(
       utm: cliente.utm,
       pagoEm: status === "paid" ? quando : null,
     });
+    console.log("[utmify] webhook finalizado", { orderId: cobrancaId, status });
   } catch (e) {
-    console.error("utmify_webhook_falhou", e);
+    console.error("[utmify] webhook falhou", {
+      orderId: cobrancaId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
   }
+
 }
 
 async function pagamentoConfirmado(

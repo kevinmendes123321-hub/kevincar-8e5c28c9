@@ -91,6 +91,22 @@ function origemDaRequisicao() {
   return `${url.protocol}//${url.host}`;
 }
 
+/** IP do visitante (obrigatório na Utmify). */
+function ipDaRequisicao(): string {
+  try {
+    const h = getRequest().headers;
+    const bruto =
+      h.get("cf-connecting-ip") ||
+      h.get("x-real-ip") ||
+      (h.get("x-forwarded-for") ?? "").split(",")[0] ||
+      "";
+    return bruto.trim() || "0.0.0.0";
+  } catch {
+    return "0.0.0.0";
+  }
+}
+
+
 /**
  * Gera o checkout hospedado recorrente do Asaas e devolve apenas a URL.
  * NÃO ativa plano, não muda status e não cria cobrança no sistema: o plano só
@@ -108,11 +124,20 @@ async function registrarPedidoUtmify(entrada: {
   utm?: Record<string, string> | null;
 }) {
   try {
+    console.log("[utmify] pedido do checkout", {
+      orderId: entrada.orderId,
+      plano: entrada.plano,
+      periodo: entrada.periodo,
+      paymentMethod: entrada.paymentMethod,
+      status: entrada.status,
+      utm_sessao: entrada.utm ? Object.keys(entrada.utm) : [],
+    });
     const { enviarPedidoUtmify, dadosUtmifyDaOrg, salvarUtmDaOrg } = await import(
       "@/lib/utmify.server"
     );
     // UTMs da sessão atual têm prioridade e ficam gravadas na empresa.
-    if (entrada.utm) await salvarUtmDaOrg(entrada.org, entrada.utm);
+    const ip = ipDaRequisicao();
+    await salvarUtmDaOrg(entrada.org, { ...(entrada.utm ?? {}), _ip: ip });
     const cliente = await dadosUtmifyDaOrg(entrada.org);
     await enviarPedidoUtmify({
       orderId: entrada.orderId,
@@ -123,14 +148,20 @@ async function registrarPedidoUtmify(entrada: {
         id: `${entrada.plano}_${entrada.periodo}`,
         nome: `Gestor Pro ${entrada.plano} (${entrada.periodo})`,
       },
-      cliente,
+      cliente: { ...cliente, ip },
       utm: entrada.utm ?? cliente.utm,
+
       pagoEm: entrada.status === "paid" ? new Date() : null,
     });
+    console.log("[utmify] pedido do checkout finalizado", { orderId: entrada.orderId });
   } catch (e) {
-    console.error("utmify_pedido_falhou", e);
+    console.error("[utmify] pedido do checkout falhou", {
+      orderId: entrada.orderId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
   }
 }
+
 
 export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
