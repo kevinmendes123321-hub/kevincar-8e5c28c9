@@ -1634,6 +1634,59 @@ export type Database = {
           },
         ]
       }
+      utmify_envios: {
+        Row: {
+          created_at: string
+          erro: string | null
+          http_status: number | null
+          id: string
+          order_id: string
+          organization_id: string | null
+          origem: string
+          payload: Json | null
+          payment_method: string | null
+          resposta: string | null
+          status: string
+          valor: number | null
+        }
+        Insert: {
+          created_at?: string
+          erro?: string | null
+          http_status?: number | null
+          id?: string
+          order_id: string
+          organization_id?: string | null
+          origem?: string
+          payload?: Json | null
+          payment_method?: string | null
+          resposta?: string | null
+          status: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          erro?: string | null
+          http_status?: number | null
+          id?: string
+          order_id?: string
+          organization_id?: string | null
+          origem?: string
+          payload?: Json | null
+          payment_method?: string | null
+          resposta?: string | null
+          status?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "utmify_envios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       veiculos: {
         Row: {
           ano: number | null
