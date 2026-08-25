@@ -131,6 +131,8 @@ function EstoquePage() {
   const [soAtivos, setSoAtivos] = useState(true);
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<Produto | null>(null);
+  const [entradaRapida, setEntradaRapida] = useState(false);
+  const [codigoNovo, setCodigoNovo] = useState<string | null>(null);
   const [movimento, setMovimento] = useState<{ produto: Produto; tipo: "entrada" | "ajuste" } | null>(
     null,
   );
