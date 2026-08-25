@@ -20,12 +20,15 @@ export function invalidarLancamentos(queryClient: QueryClient) {
   );
 }
 
-/** Data de hoje (yyyy-MM-dd) no fuso oficial do app. */
-export function dataHojeSP(): string {
-  return new Intl.DateTimeFormat("fr-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+/** Data civil local (yyyy-MM-dd), sem qualquer conversão para UTC. */
+export function getHojeLocal(): string {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, "0");
+  const dia = String(agora.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
 }
+
+/** Alias mantido para os filtros já existentes do Dashboard. */
+export const dataHojeSP = getHojeLocal;
