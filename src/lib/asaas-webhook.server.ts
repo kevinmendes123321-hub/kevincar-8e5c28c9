@@ -8,8 +8,9 @@
  * - nenhum dado é apagado: cancelamento/estorno só mudam status e histórico.
  */
 import { PLANOS_VALIDOS, valorDoPlano } from "@/lib/precos.server";
-import { PERIODOS } from "@/lib/periodos";
+import { PERIODOS, PERIODO_LABEL, normalizarPeriodo } from "@/lib/periodos";
 import type { Plano } from "@/lib/planos";
+import { PLANO_LABEL } from "@/lib/planos";
 
 const CARENCIA_DIAS = 3;
 
@@ -432,6 +433,47 @@ async function pagamentoConfirmado(
     status_anterior: statusAnterior,
     status_novo: "ativa",
   });
+
+  await avisarPorEmail(db, org, "confirmado", {
+    plano,
+    periodo: periodoPago,
+    valor: esperado,
+    validoAte: proxima ?? vencimento,
+  });
+}
+
+/** Avisa o responsável da empresa por e-mail (efeito colateral: nunca lança). */
+async function avisarPorEmail(
+  db: Admin,
+  org: string,
+  tipo: "confirmado" | "vencido" | "estornado",
+  dados: { plano?: string | null; periodo?: string | null; valor?: number | null; validoAte?: string | null },
+) {
+  try {
+    const { data: empresa } = await db.from("organizations").select("nome, email").eq("id", org).maybeSingle();
+    const destino = (empresa?.email ?? "").trim();
+    if (!destino) return;
+
+    const { emailAssinatura } = await import("@/lib/email/templates");
+    const { enviarEmail } = await import("@/lib/email/resend.server");
+    const conteudo = emailAssinatura(tipo, {
+      empresa: empresa?.nome ?? "sua empresa",
+      plano: dados.plano ? (PLANO_LABEL[dados.plano as Plano] ?? dados.plano) : null,
+      periodo: dados.periodo ? PERIODO_LABEL[normalizarPeriodo(dados.periodo)] : null,
+      valor: dados.valor ?? null,
+      validoAte: dados.validoAte
+        ? new Date(`${dados.validoAte}T12:00:00Z`).toLocaleDateString("pt-BR")
+        : null,
+    });
+    await enviarEmail({
+      para: destino,
+      assunto: conteudo.assunto,
+      html: conteudo.html,
+      texto: conteudo.texto,
+    });
+  } catch (e) {
+    console.error("[email] aviso de assinatura não enviado:", e);
+  }
 }
 
 async function pagamentoVencido(db: Admin, org: string, assinatura: any, pgto: Json) {
@@ -449,6 +491,13 @@ async function pagamentoVencido(db: Admin, org: string, assinatura: any, pgto: J
     plano_novo: assinatura?.plano ?? null,
     status_anterior: assinatura?.status ?? null,
     status_novo: assinatura?.status ?? null,
+  });
+
+  await avisarPorEmail(db, org, "vencido", {
+    plano: assinatura?.plano ?? null,
+    periodo: assinatura?.periodo ?? null,
+    valor: numero(pgto["value"]),
+    validoAte: vencimento,
   });
 
   // Se a carência já estourou (evento atrasado), aplica imediatamente.
@@ -528,6 +577,12 @@ async function pagamentoEstornado(db: Admin, org: string, assinatura: any, pgto:
     plano_novo: assinatura?.plano ?? null,
     status_anterior: assinatura?.status ?? null,
     status_novo: assinatura?.status ?? null,
+  });
+
+  await avisarPorEmail(db, org, "estornado", {
+    plano: assinatura?.plano ?? null,
+    periodo: assinatura?.periodo ?? null,
+    valor: numero(pgto["value"]),
   });
 }
 
