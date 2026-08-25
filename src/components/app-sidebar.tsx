@@ -274,7 +274,7 @@ export function AppSidebar() {
         onClick={() => setSuporteAberto(true)}
         aria-label="Suporte rápido pelo WhatsApp"
         title="Suporte rápido"
-        className="fixed bottom-6 right-6 z-50 mb-[env(safe-area-inset-bottom)] mr-[env(safe-area-inset-right)] flex h-14 w-14 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-xl ring-2 ring-white/20 transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-whatsapp focus:ring-offset-2"
+        className="fixed bottom-6 right-6 z-40 mb-[env(safe-area-inset-bottom)] mr-[env(safe-area-inset-right)] flex h-14 w-14 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-xl ring-2 ring-white/20 transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-whatsapp focus:ring-offset-2"
       >
         <MessageCircle className="h-7 w-7" />
       </button>
