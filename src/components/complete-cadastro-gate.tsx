@@ -13,7 +13,7 @@ import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.
 import { supabase } from "@/integrations/supabase/client";
 
 export function CompleteCadastroGate({ children }: { children: React.ReactNode }) {
-  const { contexto, isLoading, recarregar } = useAcesso();
+  const { contexto, isLoading, falhou, recarregar } = useAcesso();
   const carregar = useServerFn(obterDadosCobranca);
   const salvar = useServerFn(salvarDadosCobranca);
 
