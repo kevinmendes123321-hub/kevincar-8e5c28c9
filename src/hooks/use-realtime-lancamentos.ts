@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { invalidarLancamentos } from "@/lib/dashboard-cache";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -11,17 +12,7 @@ export function useRealtimeLancamentos() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const invalidar = () => {
-      for (const key of [
-        ["lancamentos"],
-        ["lancamento-itens-todos"],
-        ["dashboard"],
-        ["metrics"],
-        ["relatorios"],
-      ]) {
-        queryClient.invalidateQueries({ queryKey: key });
-      }
-    };
+    const invalidar = () => invalidarLancamentos(queryClient);
 
     const channel = supabase
       .channel("realtime-lancamentos")
