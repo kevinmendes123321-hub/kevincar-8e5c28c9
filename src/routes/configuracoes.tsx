@@ -32,6 +32,7 @@ import {
 import { digitos, formatarCep, UFS, validarCobranca } from "@/lib/cobranca";
 import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { mascararTelefone } from "@/lib/telefone";
+import { SEGMENTOS } from "@/lib/onboarding.server";
 
 
 export const Route = createFileRoute("/configuracoes")({
@@ -300,7 +301,7 @@ function DadosOficinaCard() {
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold uppercase tracking-wider">Tipo de negócio</Label>
             <Select
-              value={form.segmento || undefined}
+              value={form.segmento}
               onValueChange={(v) => set("segmento", v)}
               disabled={!pode("configuracoes.editar")}
             >
