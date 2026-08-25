@@ -291,12 +291,10 @@ function Dashboard() {
 
   const faturadoHoje = useMemo(() => {
     return lancamentos
-      .filter((l) => {
-        const d = parseISODate(l.data);
-        return d ? isSameDay(d, hoje) : false;
-      })
+      .filter((l) => String(l.data ?? "").slice(0, 10) === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
-  }, [lancamentos, hoje]);
+  }, [lancamentos, hojeISO]);
+
 
 
   const despesasFiltradas = useMemo(() => {
