@@ -151,6 +151,7 @@ export function ProdutoForm({
 
 
   return (
+    <>
     <Dialog open={aberto} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[95vh] w-[95vw] max-w-[95vw] overflow-hidden flex flex-col p-0 sm:max-w-2xl rounded-[18px] border-primary/20 bg-card shadow-2xl">
         <DialogHeader className="p-6 pb-2">
