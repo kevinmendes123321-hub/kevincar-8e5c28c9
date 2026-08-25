@@ -28,7 +28,9 @@ import {
   Coins,
   ShieldCheck,
   TrendingUp,
+  ScanBarcode,
 } from "lucide-react";
+
 
 import { PageHeader } from "@/components/page-header";
 import { ProdutoForm } from "@/components/produto-form";
