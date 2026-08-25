@@ -185,6 +185,7 @@ export function LeituraPlacaDialog({
 
 
   async function consultarNaWeb(placaBruta: string, silencioso = false) {
+    // Aceita ABC-1234, "abc 1234" e Mercosul ABC1D23.
     const placa = normalizarPlaca(placaBruta);
     if (!/^[A-Z]{3}[0-9][0-9A-Z][0-9]{2}$/.test(placa)) {
       if (!silencioso) toast.error("Informe uma placa válida (padrão antigo ou Mercosul).");
@@ -193,26 +194,34 @@ export function LeituraPlacaDialog({
 
     if (await buscarNoBanco(placa)) return;
 
+    const avisoManual = (motivo?: string) => {
+      if (silencioso) return;
+      toast.warning("Placa não localizada automaticamente, preencha os dados manualmente.", {
+        description: motivo,
+      });
+    };
+
     setConsultando(true);
     try {
       const resultado = await consultar({ data: { placa } });
       if (!resultado.ok || !resultado.dados) {
-        if (!silencioso) toast.error(resultado.erro || "Veículo não encontrado na base consultada");
+        avisoManual(resultado.erro);
         return;
       }
       const preenchidos = aplicarDados(resultado.dados as unknown as Record<string, string>);
       if (preenchidos > 0) {
         toast.success("Dados encontrados — confira antes de salvar");
-      } else if (!silencioso) {
-        toast.error("Não foi possível consultar esta placa.");
+      } else {
+        avisoManual();
       }
     } catch (e) {
       console.error(e);
-      if (!silencioso) toast.error("Não foi possível consultar esta placa.");
+      avisoManual();
     } finally {
       setConsultando(false);
     }
   }
+
 
   async function aoEscolherFoto(file: File) {
     setLendo(true);
