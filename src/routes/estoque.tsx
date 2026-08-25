@@ -34,7 +34,9 @@ import {
 
 import { PageHeader } from "@/components/page-header";
 import { ProdutoForm } from "@/components/produto-form";
+import { EntradaRapidaDialog } from "@/components/entrada-rapida-dialog";
 import { EstoqueMovimentoDialog } from "@/components/estoque-movimento-dialog";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
