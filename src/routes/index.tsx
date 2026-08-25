@@ -830,7 +830,7 @@ function Dashboard() {
                       {!editando && (
                         <div
                           className={cn(
-                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-inner transition-transform group-hover:scale-110",
+                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-inner",
                             "bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary",
                           )}
                         >
@@ -843,7 +843,7 @@ function Dashboard() {
                     </div>
 
                     {hasSparkline && (
-                      <div className="mt-1 h-12 w-full opacity-80 transition-opacity group-hover:opacity-100">
+                      <div className="mt-1 h-12 w-full opacity-80">
                         {carregando ? (
                           <Skeleton className="h-12 w-full" />
                         ) : (
