@@ -181,6 +181,8 @@ function DadosOficinaCard() {
     responsavel: "",
     telefone: "",
     email: "",
+    segmento: "",
+    segmento_outro: "",
   });
   const [salvando, setSalvando] = useState(false);
 
@@ -191,9 +193,12 @@ function DadosOficinaCard() {
         responsavel: contexto?.organizacao_responsavel ?? "",
         telefone: mascararTelefone(contexto?.organizacao_telefone),
         email: contexto?.organizacao_email ?? "",
+        segmento: (org as any)?.tipo_negocio ?? "",
+        segmento_outro: (org as any)?.tipo_negocio_outro ?? "",
       });
     }
   }, [org, contexto]);
+
 
   const set = (campo: keyof typeof form, valor: string) =>
     setForm((f) => ({ ...f, [campo]: valor }));
