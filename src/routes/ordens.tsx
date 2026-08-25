@@ -57,7 +57,8 @@ import {
 import { MENSAGENS, linkWhatsapp, mensagemOS } from "@/lib/os-mensagens";
 import { enviarEmailOS } from "@/lib/email.functions";
 import { OsAnexos } from "@/components/os-anexos";
-import { useProdutos, qtdFmt } from "@/lib/estoque";
+import { useProdutos, qtdFmt, normalizarCodigo } from "@/lib/estoque";
+import { CodigoBarrasScanner } from "@/components/codigo-barras-scanner";
 import { reconciliarEstoqueOS } from "@/lib/estoque.functions";
 
 import { Button } from "@/components/ui/button";
