@@ -179,13 +179,26 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
         endpoint: ENDPOINT,
       });
     }
+    await registrarEnvio({
+      pedido,
+      httpStatus: res.status,
+      resposta: texto,
+      erro: res.ok ? null : "resposta_erro",
+      payload: body,
+    });
   } catch (e) {
-    console.error("[utmify] falha de rede/timeout", {
-      orderId: pedido.orderId,
-      erro: e instanceof Error ? e.message : String(e),
+    const erro = e instanceof Error ? e.message : String(e);
+    console.error("[utmify] falha de rede/timeout", { orderId: pedido.orderId, erro });
+    await registrarEnvio({
+      pedido,
+      httpStatus: null,
+      resposta: null,
+      erro: `rede/timeout: ${erro}`,
+      payload: body,
     });
   } finally {
     clearTimeout(timer);
+
   }
 }
 
