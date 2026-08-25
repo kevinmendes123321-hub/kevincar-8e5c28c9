@@ -23,13 +23,19 @@ function parseDadosOficina(entrada: unknown) {
     throw new Error("Telefone comercial inválido.");
   }
 
+  const segmento = texto("segmento", 60);
+  const segmentoOutro = texto("segmento_outro", 60);
+
   return {
     nome,
     responsavel: responsavel || null,
     email: email || null,
     telefone: telefoneDigitos || null,
+    segmento: segmento || null,
+    segmento_outro: segmento === "outro" ? segmentoOutro || null : null,
   };
 }
+
 
 /**
  * Atualiza os dados básicos da oficina (nome, responsável, telefone e e-mail).
