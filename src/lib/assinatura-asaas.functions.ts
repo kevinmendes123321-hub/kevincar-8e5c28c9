@@ -136,7 +136,8 @@ async function registrarPedidoUtmify(entrada: {
       "@/lib/utmify.server"
     );
     // UTMs da sessão atual têm prioridade e ficam gravadas na empresa.
-    if (entrada.utm) await salvarUtmDaOrg(entrada.org, entrada.utm);
+    const ip = ipDaRequisicao();
+    await salvarUtmDaOrg(entrada.org, { ...(entrada.utm ?? {}), _ip: ip });
     const cliente = await dadosUtmifyDaOrg(entrada.org);
     await enviarPedidoUtmify({
       orderId: entrada.orderId,
@@ -147,8 +148,9 @@ async function registrarPedidoUtmify(entrada: {
         id: `${entrada.plano}_${entrada.periodo}`,
         nome: `Gestor Pro ${entrada.plano} (${entrada.periodo})`,
       },
-      cliente,
+      cliente: { ...cliente, ip },
       utm: entrada.utm ?? cliente.utm,
+
       pagoEm: entrada.status === "paid" ? new Date() : null,
     });
     console.log("[utmify] pedido do checkout finalizado", { orderId: entrada.orderId });
