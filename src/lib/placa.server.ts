@@ -25,9 +25,9 @@ Regras:
 - combustivel, municipio e uf só se estiverem visíveis; caso contrário "".`;
 
 export function promptConsulta(placa: string) {
-  return `Pesquise na internet informações públicas sobre o veículo brasileiro de placa "${placa}".
+  return `Pesquise na internet informações públicas sobre o veículo brasileiro de placa "${placa}" (formato antigo ABC1234 ou Mercosul ABC1D23).
 Use as fontes públicas de consulta veicular disponíveis. Responda APENAS com um JSON válido, sem markdown, no formato:
-{"marca":"","modelo":"","ano":"","cor":"","combustivel":"","categoria":"","municipio":"","uf":""}
+{"marca":"","modelo":"","versao":"","ano_fabricacao":"","ano_modelo":"","ano":"","cor":"","combustivel":"","categoria":"","municipio":"","uf":""}
 Regras absolutamente obrigatórias:
 - Preencha um campo SOMENTE se a informação estiver confirmada por uma fonte encontrada na pesquisa.
 - NUNCA deduza, estime ou invente qualquer dado. Em caso de qualquer dúvida, use "".
@@ -50,7 +50,17 @@ export function extrairJson(conteudo: string): Record<string, unknown> | null {
   }
 }
 
-export const campo = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+export const campo = (v: unknown) =>
+  typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
+
+/** Primeiro valor preenchido entre várias chaves possíveis do JSON da IA. */
+export function primeiroCampo(obj: Record<string, unknown>, ...chaves: string[]) {
+  for (const k of chaves) {
+    const v = campo(obj[k]);
+    if (v) return v;
+  }
+  return "";
+}
 
 export function normalizarPlacaServidor(v: unknown) {
   return String(v ?? "")
@@ -67,21 +77,34 @@ type OpcoesIA = {
   apiKey: string;
   messages: unknown[];
   buscarNaWeb?: boolean;
+  /** Tempo máximo da consulta em ms (padrão 15s). */
+  timeoutMs?: number;
 };
 
-export async function chamarIA({ apiKey, messages, buscarNaWeb }: OpcoesIA) {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "google/gemini-2.0-flash-exp",
-      messages,
-      ...(buscarNaWeb ? { tools: [{ googleSearch: {} }] } : {}),
-    }),
-  });
+export async function chamarIA({ apiKey, messages, buscarNaWeb, timeoutMs = 15_000 }: OpcoesIA) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.0-flash-exp",
+        messages,
+        ...(buscarNaWeb ? { tools: [{ googleSearch: {} }] } : {}),
+      }),
+    });
+  } catch (e) {
+    console.error("Falha ao consultar o serviço de IA:", e);
+    return { erro: "tempo_esgotado" };
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (res.status === 429) return { erro: "Muitas consultas seguidas. Tente de novo em instantes." };
   if (res.status === 402) return { erro: "Créditos de IA esgotados. Adicione créditos para continuar." };
