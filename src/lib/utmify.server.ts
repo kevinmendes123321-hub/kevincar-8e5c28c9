@@ -29,7 +29,39 @@ export type PedidoUtmify = {
   utm?: Record<string, unknown> | null;
   criadoEm?: Date;
   pagoEm?: Date | null;
+  /** Empresa dona do pedido (apenas para o registro interno). */
+  org?: string | null;
+  /** De onde partiu o envio: "checkout" | "webhook" | "reenvio". */
+  origem?: string;
 };
+
+/** Guarda o resultado do envio para diagnóstico posterior (nunca lança). */
+async function registrarEnvio(entrada: {
+  pedido: PedidoUtmify;
+  httpStatus: number | null;
+  resposta: string | null;
+  erro: string | null;
+  payload: unknown;
+}): Promise<void> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("utmify_envios").insert({
+      organization_id: entrada.pedido.org ?? null,
+      order_id: entrada.pedido.orderId,
+      status: entrada.pedido.status,
+      payment_method: entrada.pedido.paymentMethod,
+      valor: entrada.pedido.valor,
+      origem: entrada.pedido.origem ?? "checkout",
+      http_status: entrada.httpStatus,
+      resposta: entrada.resposta ? entrada.resposta.slice(0, 2000) : null,
+      erro: entrada.erro ? entrada.erro.slice(0, 500) : null,
+      payload: (entrada.payload ?? null) as any,
+    });
+  } catch (e) {
+    console.error("[utmify] falha ao registrar envio", e);
+  }
+}
+
 
 function dataUtc(d: Date): string {
   return d.toISOString().slice(0, 19).replace("T", " ");
@@ -69,8 +101,16 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
       "[utmify] ENVIO CANCELADO: UTMIFY_API_TOKEN ausente ou vazio no ambiente do servidor.",
       { orderId: pedido.orderId },
     );
+    await registrarEnvio({
+      pedido,
+      httpStatus: null,
+      resposta: null,
+      erro: "token_ausente",
+      payload: null,
+    });
     return;
   }
+
 
   const criadoEm = pedido.criadoEm ?? new Date();
   const total = centavos(pedido.valor);
@@ -139,13 +179,26 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
         endpoint: ENDPOINT,
       });
     }
+    await registrarEnvio({
+      pedido,
+      httpStatus: res.status,
+      resposta: texto,
+      erro: res.ok ? null : "resposta_erro",
+      payload: body,
+    });
   } catch (e) {
-    console.error("[utmify] falha de rede/timeout", {
-      orderId: pedido.orderId,
-      erro: e instanceof Error ? e.message : String(e),
+    const erro = e instanceof Error ? e.message : String(e);
+    console.error("[utmify] falha de rede/timeout", { orderId: pedido.orderId, erro });
+    await registrarEnvio({
+      pedido,
+      httpStatus: null,
+      resposta: null,
+      erro: `rede/timeout: ${erro}`,
+      payload: body,
     });
   } finally {
     clearTimeout(timer);
+
   }
 }
 
@@ -171,7 +224,11 @@ export async function dadosUtmifyDaOrg(org: string) {
 
 /** Grava as UTMs da sessão atual na empresa (usadas na atribuição da venda). */
 export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): Promise<void> {
-  if (!org || !utm || Object.keys(utm).length === 0) return;
+  if (!org || !utm || Object.keys(utm).length === 0) {
+    console.warn("[utmify] nada para gravar em utm_tracking", { org, chaves: Object.keys(utm ?? {}) });
+    return;
+  }
+
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Mescla com o que já estava gravado para não perder UTMs anteriores.
