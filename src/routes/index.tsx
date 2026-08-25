@@ -758,7 +758,7 @@ function Dashboard() {
 
           <Button 
             asChild
-            className="h-11 gap-1.5 rounded-xl bg-[#22C55E] px-3 font-black text-[#031008] shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all hover:bg-[#16A34A] hover:translate-y-[-1px] active:scale-95 dark:text-white sm:h-12 sm:px-5"
+            className="h-11 gap-1.5 rounded-xl bg-[#22C55E] px-3 font-black text-white shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all hover:bg-[#16A34A] hover:translate-y-[-1px] active:scale-95 sm:h-12 sm:px-5"
           >
             <Link to="/ordens">
               <Plus className="h-4 w-4" strokeWidth={3} />
