@@ -45,3 +45,13 @@
 - Alterados: `src/components/produto-form.tsx`, `src/routes/estoque.tsx`, `src/lib/estoque.ts` (tipo + busca por código), `src/routes/ordens.tsx` (apenas o botão de scanner no item de peça).
 - Dependência nova: `@zxing/browser` (importada de forma preguiçosa dentro do scanner).
 - Sem alteração em assinaturas, planos, Asaas, financeiro, clientes ou nas funções de estoque do banco já existentes.
+
+## Ajustes solicitados (incorporados)
+
+1. **Código vazio** salva como vazio de verdade (nulo), nunca texto em branco; o índice único só considera códigos realmente preenchidos.
+2. **Normalização**: espaços no início e no fim são removidos antes de salvar e antes de pesquisar. Nenhum dígito é alterado e nenhuma máscara é aplicada.
+3. **Produto inativo**: se o scanner encontrar um produto inativo, ele não é selecionado nem movimentado — aparece um aviso de que o produto está inativo.
+
+## Testes que serão feitos após implementar
+
+Cadastro sem código; cadastro com código; código repetido na mesma oficina; escanear existente e dar entrada; escanear inexistente e abrir cadastro preenchido; digitação/leitor USB; scanner dentro da OS; baixa correta pela OS; estorno ao remover o item; produto inativo bloqueado; scanner no iPhone/Safari; isolamento entre oficinas.
