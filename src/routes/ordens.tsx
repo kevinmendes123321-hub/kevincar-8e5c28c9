@@ -1,6 +1,6 @@
 import { getHojeLocal, invalidarLancamentos } from "@/lib/dashboard-cache";
-import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { lerPlaca } from "@/lib/placa.functions";
 import { useAcesso } from "@/hooks/use-acesso";
@@ -103,13 +103,14 @@ import { brl, cn, mascaraMoeda, moedaParaCampo, parseMoeda } from "@/lib/utils";
 
 
 export const Route = createFileRoute("/ordens")({
-  validateSearch: (search: Record<string, unknown>): { status?: string | undefined; busca?: string | undefined; pago?: string | undefined; inicio?: string | undefined; fim?: string | undefined } => {
+  validateSearch: (search: Record<string, unknown>): { status?: string | undefined; busca?: string | undefined; pago?: string | undefined; inicio?: string | undefined; fim?: string | undefined; novo?: string | undefined } => {
     return {
       status: typeof search["status"] === 'string' ? search["status"] : undefined,
       busca: typeof search["busca"] === 'string' ? search["busca"] : undefined,
       pago: typeof search["pago"] === 'string' ? search["pago"] : undefined,
       inicio: typeof search["inicio"] === 'string' ? search["inicio"] : undefined,
       fim: typeof search["fim"] === 'string' ? search["fim"] : undefined,
+      novo: typeof search["novo"] === 'string' ? search["novo"] : undefined,
     }
   },
 
@@ -375,6 +376,23 @@ function ServicosPage() {
     setEtapa(1);
     setAberto(true);
   }
+
+  const navigate = useNavigate();
+
+  /** Abertura direta do modal vinda do Dashboard: /ordens?novo=1 */
+  useEffect(() => {
+    if (search.novo) {
+      abrirNovo();
+      void navigate({
+        to: "/ordens",
+        search: (prev: Record<string, unknown>) => ({ ...prev, novo: undefined }),
+        replace: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.novo]);
+
+
 
 
   async function abrirEdicao(l: LancamentoRow) {
