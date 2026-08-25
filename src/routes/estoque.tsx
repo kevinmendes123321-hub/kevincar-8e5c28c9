@@ -252,7 +252,7 @@ function EstoquePage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
               <Input
                 className="pl-9 bg-muted/20 border-border focus-visible:ring-primary h-10 rounded-lg dark:bg-card dark:border-primary/10"
-                placeholder="Buscar por nome, SKU ou categoria"
+                placeholder="Buscar por nome, SKU, código de barras ou categoria"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
               />
