@@ -183,7 +183,7 @@ export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): 
     const atual = (data?.utm_tracking ?? {}) as Record<string, unknown>;
     await supabaseAdmin
       .from("organizations")
-      .update({ utm_tracking: { ...atual, ...utm } })
+      .update({ utm_tracking: { ...atual, ...utm } as any })
       .eq("id", org);
   } catch (e) {
     console.error("[utmify] falha ao salvar UTMs da empresa", e);
