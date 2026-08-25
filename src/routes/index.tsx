@@ -62,6 +62,7 @@ import {
   type ItemFinanceiro,
 } from "@/lib/financeiro";
 import { useAcesso } from "@/hooks/use-acesso";
+import { useRealtimeLancamentos } from "@/hooks/use-realtime-lancamentos";
 import { completarOS, origemOS } from "@/lib/os-consulta";
 import { Sparkline } from "@/components/dashboard/sparkline";
 import { Skeleton } from "@/components/ui/skeleton";
