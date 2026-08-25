@@ -1990,6 +1990,7 @@ export type Database = {
         Row: {
           ativo: boolean | null
           categoria: string | null
+          codigo_barras: string | null
           created_at: string | null
           estoque_minimo: number | null
           id: string | null
@@ -2003,6 +2004,7 @@ export type Database = {
         Insert: {
           ativo?: boolean | null
           categoria?: string | null
+          codigo_barras?: string | null
           created_at?: string | null
           estoque_minimo?: number | null
           id?: string | null
@@ -2016,6 +2018,7 @@ export type Database = {
         Update: {
           ativo?: boolean | null
           categoria?: string | null
+          codigo_barras?: string | null
           created_at?: string | null
           estoque_minimo?: number | null
           id?: string | null
