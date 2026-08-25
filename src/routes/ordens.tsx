@@ -1,6 +1,6 @@
 import { getHojeLocal, invalidarLancamentos } from "@/lib/dashboard-cache";
-import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { lerPlaca } from "@/lib/placa.functions";
 import { useAcesso } from "@/hooks/use-acesso";
