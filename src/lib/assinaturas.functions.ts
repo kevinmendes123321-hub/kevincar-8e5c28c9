@@ -106,7 +106,13 @@ export const getContextoAcesso = createServerFn({ method: "GET" })
     if (!isSuperAdmin && assinatura) {
       if (assinatura.status === "teste") {
         const fim = assinatura.teste_fim ? new Date(`${assinatura.teste_fim}T00:00:00`) : null;
-        if (fim) {
+        if (!fim || Number.isNaN(fim.getTime())) {
+          // Teste sem data de vencimento não libera acesso indefinido.
+          bloqueado = true;
+          testeExpirado = true;
+          motivo = "Seu teste terminou";
+          diasTeste = null;
+        } else {
           diasTeste = Math.ceil((fim.getTime() - hoje.getTime()) / 86_400_000);
           if (diasTeste < 0) {
             bloqueado = true;
@@ -116,6 +122,7 @@ export const getContextoAcesso = createServerFn({ method: "GET" })
           }
         }
       } else if (["vencida", "suspensa", "cancelada"].includes(assinatura.status)) {
+
         bloqueado = true;
         motivo =
           assinatura.status === "vencida"

@@ -148,7 +148,7 @@ type Assinante = {
 function rotuloPlano(a: Assinante["assinatura"]) {
   if (!a) return "—";
   const testeValido =
-    a.status === "teste" && (!a.teste_fim || new Date(`${a.teste_fim}T23:59:59`) >= new Date());
+    a.status === "teste" && Boolean(a.teste_fim) && new Date(`${a.teste_fim}T23:59:59`) >= new Date();
   return testeValido ? "Teste Premium" : planoLabel[a.plano];
 }
 
@@ -157,7 +157,9 @@ function PlanoBadge({ assinatura }: { assinatura: Assinante["assinatura"] }) {
   const plano = assinatura.plano;
   const testeValido =
     assinatura.status === "teste" &&
-    (!assinatura.teste_fim || new Date(`${assinatura.teste_fim}T23:59:59`) >= new Date());
+    Boolean(assinatura.teste_fim) &&
+    new Date(`${assinatura.teste_fim}T23:59:59`) >= new Date();
+
 
   const Icon = testeValido || plano === "premium" ? Crown : plano === "profissional" ? Briefcase : Award;
   const cor =
