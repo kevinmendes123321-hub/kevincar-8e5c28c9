@@ -29,7 +29,7 @@ import { ptBR } from "date-fns/locale";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, AlertCircle, Plus, Search, Wallet, Wrench, CalendarDays, Trash2, Loader2, ScanLine, Pencil, X, Printer, MessageCircle, ThumbsUp, ThumbsDown, Link2, Copy, Ban, TrendingUp, TrendingDown, LayoutList, ChevronLeft, ChevronRight, ChevronDown, CreditCard, Calendar as CalendarIcon, Palette, Fuel, Tag, MapPin, User, Camera, Info, ArrowRight, CarFront, Car, Package } from "lucide-react";
+import { CheckCircle2, AlertCircle, Plus, Search, Wallet, Wrench, CalendarDays, Trash2, Loader2, ScanLine, Pencil, X, Printer, MessageCircle, ThumbsUp, ThumbsDown, Link2, Copy, Ban, TrendingUp, TrendingDown, LayoutList, ChevronLeft, ChevronRight, ChevronDown, CreditCard, Calendar as CalendarIcon, Palette, Fuel, Tag, MapPin, User, Camera, Info, ArrowRight, CarFront, Car, Package, ScanBarcode } from "lucide-react";
 import { Sparkline } from "@/components/dashboard/sparkline";
 
 
@@ -323,6 +323,7 @@ function ServicosPage() {
 
   const { data: catalogo = [] } = useServicosCatalogo();
   const { data: produtosEstoque = [] } = useProdutos(true);
+  const [itemScanner, setItemScanner] = useState<string | null>(null);
   const reconciliar = useServerFn(reconciliarEstoqueOS);
   const { contexto, temRecurso, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
