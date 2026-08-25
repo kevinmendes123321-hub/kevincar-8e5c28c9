@@ -158,12 +158,14 @@ export async function dadosUtmifyDaOrg(org: string) {
     .select("responsavel, nome, email, telefone, cnpj_digitos, cpf_digitos, utm_tracking")
     .eq("id", org)
     .maybeSingle();
+  const utm = (data?.utm_tracking ?? null) as Record<string, unknown> | null;
   return {
     nome: (data?.responsavel || data?.nome || null) as string | null,
     email: (data?.email ?? null) as string | null,
     telefone: (data?.telefone ?? null) as string | null,
     documento: (data?.cnpj_digitos || data?.cpf_digitos || null) as string | null,
-    utm: (data?.utm_tracking ?? null) as Record<string, unknown> | null,
+    ip: (typeof utm?.["_ip"] === "string" ? (utm["_ip"] as string) : null),
+    utm,
   };
 }
 
@@ -172,8 +174,19 @@ export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): 
   if (!org || !utm || Object.keys(utm).length === 0) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("organizations").update({ utm_tracking: utm }).eq("id", org);
+    // Mescla com o que já estava gravado para não perder UTMs anteriores.
+    const { data } = await supabaseAdmin
+      .from("organizations")
+      .select("utm_tracking")
+      .eq("id", org)
+      .maybeSingle();
+    const atual = (data?.utm_tracking ?? {}) as Record<string, unknown>;
+    await supabaseAdmin
+      .from("organizations")
+      .update({ utm_tracking: { ...atual, ...utm } })
+      .eq("id", org);
   } catch (e) {
-    console.error("utmify_utm_salvar_falhou", e);
+    console.error("[utmify] falha ao salvar UTMs da empresa", e);
   }
+
 }
