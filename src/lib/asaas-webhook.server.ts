@@ -254,8 +254,31 @@ async function resolverOrganizacao(
     }
   }
 
+  // 6. e-mail do cliente no Asaas — também só com correspondência única
+  const email = (texto(clienteAsaas?.["email"]) ?? "").trim().toLowerCase();
+  if (email) {
+    const { data: orgs } = await db
+      .from("organizations")
+      .select("id")
+      .ilike("email", email)
+      .limit(2);
+    if (orgs && orgs.length === 1 && orgs[0]?.id) {
+      const achado = await porOrgId(db, orgs[0].id, "email_cliente", null);
+      if (achado) return achado;
+    }
+  }
+
   return null;
 }
+
+/** True quando o externalReference aponta para uma empresa que não existe mais. */
+async function referenciaOrfa(db: Admin, referencia: string | null): Promise<boolean> {
+  const orgRef = orgDoExternalReference(referencia);
+  if (!orgRef) return false;
+  const { data } = await db.from("organizations").select("id").eq("id", orgRef).maybeSingle();
+  return !data?.id;
+}
+
 
 /**
  * Detecta evento vindo do ambiente errado (sandbox x produção): os ids do
@@ -712,17 +735,21 @@ export async function processarWebhookAsaas(bruto: unknown): Promise<ResultadoWe
 
     if (!local) {
       const outroAmbiente = await ehDeOutroAmbiente(identificacao);
+      const orfa = await referenciaOrfa(db, identificacao.externalReference);
       const detalhe = `ref=${identificacao.externalReference ?? "-"} assinatura=${
         identificacao.assinaturaId ?? "-"
       } cliente=${identificacao.clienteId ?? "-"}`;
-      console.error("[asaas-webhook] organizacao nao localizada", { evento, ...identificacao });
+      console.error("[asaas-webhook] organizacao nao localizada", { evento, orfa, ...identificacao });
       await finalizar(
         outroAmbiente
           ? `evento_de_outro_ambiente (backend em ${ambienteAtual()}) | ${detalhe}`
-          : `organizacao_nao_localizada | ${detalhe}`,
+          : orfa
+            ? `empresa_do_banco_antigo | ${detalhe}`
+            : `organizacao_nao_localizada | ${detalhe}`,
       );
       return { status: 200, corpo: "ok" };
     }
+
 
     console.log("[asaas-webhook] evento identificado", {
       evento,

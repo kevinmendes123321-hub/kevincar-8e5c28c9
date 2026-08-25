@@ -33,7 +33,17 @@ export async function reenviarCobrancaUtmify(cobrancaId: string): Promise<{
   let org: string | null = null;
   const ref = cobranca.externalReference ?? "";
   const possivelOrg = ref.split(":")[0] ?? "";
-  if (/^[0-9a-f-]{36}$/i.test(possivelOrg)) org = possivelOrg;
+  if (/^[0-9a-f-]{36}$/i.test(possivelOrg)) {
+    // Só aceita a referência quando a empresa realmente existe neste banco
+    // (cobranças antigas apontam para empresas do banco anterior).
+    const { data } = await supabaseAdmin
+      .from("organizations")
+      .select("id")
+      .eq("id", possivelOrg)
+      .maybeSingle();
+    if (data?.id) org = data.id;
+  }
+
 
   let plano = "premium";
   let periodo = "mensal";
@@ -62,6 +72,31 @@ export async function reenviarCobrancaUtmify(cobrancaId: string): Promise<{
       periodo = data.periodo;
     }
   }
+  // Última tentativa: identificar a empresa pelo CPF/CNPJ ou e-mail do cliente
+  // no Asaas (cobranças criadas antes de os ids ficarem salvos localmente).
+  if (!org && cobranca.customer) {
+    const cliente = await asaasGet<{ cpfCnpj?: string; email?: string }>(
+      `/customers/${cobranca.customer}`,
+    ).catch(() => null);
+    const doc = (cliente?.cpfCnpj ?? "").replace(/\D/g, "");
+    if (doc.length === 11 || doc.length === 14) {
+      const { data } = await supabaseAdmin
+        .from("organizations")
+        .select("id")
+        .eq(doc.length === 14 ? "cnpj_digitos" : "cpf_digitos", doc)
+        .limit(2);
+      if (data?.length === 1) org = data[0]!.id;
+    }
+    if (!org && cliente?.email) {
+      const { data } = await supabaseAdmin
+        .from("organizations")
+        .select("id")
+        .ilike("email", cliente.email.trim())
+        .limit(2);
+      if (data?.length === 1) org = data[0]!.id;
+    }
+  }
+
   if (org) {
     const { data } = await supabaseAdmin
       .from("subscriptions")
@@ -75,6 +110,7 @@ export async function reenviarCobrancaUtmify(cobrancaId: string): Promise<{
   }
 
   if (!org) return { ok: false, mensagem: "Não foi possível identificar a empresa da cobrança." };
+
 
   const pago = PAGO.has(String(cobranca.status));
   const metodo = cobranca.billingType;
