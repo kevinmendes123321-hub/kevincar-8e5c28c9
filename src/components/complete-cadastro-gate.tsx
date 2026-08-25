@@ -99,7 +99,7 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
     }
   }
 
-  if (isLoading || (!pronto && !form)) {
+  if (!pronto && !form) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
