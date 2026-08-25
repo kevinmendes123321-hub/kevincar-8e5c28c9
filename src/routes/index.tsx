@@ -39,6 +39,8 @@ import {
 import { ptBR } from "date-fns/locale";
 
 import { brl, cn } from "@/lib/utils";
+import { dataHojeSP } from "@/lib/dashboard-cache";
+
 import { lerPreferencia, gravarPreferencia } from "@/lib/marca";
 import { configSegmento } from "@/lib/segmento-item";
 import { PageHeader } from "@/components/page-header";
@@ -168,12 +170,16 @@ function Dashboard() {
   const { data: despesasTodas = [], isLoading: carregandoDespesas } = useQuery({
     enabled: financeiroAvancado && podeFinanceiro,
     queryKey: ["despesas"],
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase.from("despesas").select("*");
       if (error) throw error;
       return (data ?? []) as unknown as Despesa[];
     },
   });
+
 
   const { data: organizacao, isLoading: carregandoOrganizacao } = useOrganizacao();
 
@@ -191,7 +197,11 @@ function Dashboard() {
   const inicio = search["inicio"] ? parseISODate(search["inicio"]) : null;
   const fim = search["fim"] ? parseISODate(search["fim"]) : null;
 
-  const hoje = useMemo(() => new Date(), []);
+  // Data de referência no fuso oficial (America/Sao_Paulo), para que lançamentos
+  // salvos após as 21h continuem contando como "hoje".
+  const hojeISO = dataHojeSP();
+  const hoje = useMemo(() => parse(hojeISO, "yyyy-MM-dd", new Date()), [hojeISO]);
+
   const mostrarTudo = search["tudo"] === "1";
 
   const range = useMemo(() => {
@@ -283,12 +293,10 @@ function Dashboard() {
 
   const faturadoHoje = useMemo(() => {
     return lancamentos
-      .filter((l) => {
-        const d = parseISODate(l.data);
-        return d ? isSameDay(d, hoje) : false;
-      })
+      .filter((l) => String(l.data ?? "").slice(0, 10) === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
-  }, [lancamentos, hoje]);
+  }, [lancamentos, hojeISO]);
+
 
 
   const despesasFiltradas = useMemo(() => {
