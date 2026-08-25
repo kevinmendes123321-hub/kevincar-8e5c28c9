@@ -204,28 +204,22 @@ export function ExpedienteCard() {
                       {atual.aberto ? (
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                           {atual.periodos.map((linha, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <div className="relative">
-                                <Clock className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-emerald-600/50 dark:text-emerald-500/50" />
-                                <Input
-                                  type="time"
-                                  className="w-[90px] h-8 text-xs px-2 border-slate-200 bg-white dark:border-emerald-900/30 dark:bg-emerald-950/20 text-slate-900 dark:text-foreground focus-visible:ring-emerald-500 pr-6"
-                                  value={linha.inicio}
-                                  disabled={!podeEditar}
-                                  onChange={(e) => atualizarLinha(dia.valor, i, "inicio", e.target.value)}
-                                />
-                              </div>
+                            <div key={i} className="flex items-center gap-2 flex-wrap">
+                              <Input
+                                type="time"
+                                className="w-[92px] h-8 text-xs px-2 border-slate-200 bg-white dark:border-emerald-900/30 dark:bg-emerald-950/20 text-slate-900 dark:text-foreground focus-visible:ring-emerald-500"
+                                value={linha.inicio}
+                                disabled={!podeEditar}
+                                onChange={(e) => atualizarLinha(dia.valor, i, "inicio", e.target.value)}
+                              />
                               <span className="text-[10px] font-bold text-slate-700 dark:text-muted-foreground uppercase">às</span>
-                              <div className="relative">
-                                <Clock className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-emerald-600/50 dark:text-emerald-500/50" />
-                                <Input
-                                  type="time"
-                                  className="w-[90px] h-8 text-xs px-2 border-slate-200 bg-white dark:border-emerald-900/30 dark:bg-emerald-950/20 text-slate-900 dark:text-foreground focus-visible:ring-emerald-500 pr-6"
-                                  value={linha.fim}
-                                  disabled={!podeEditar}
-                                  onChange={(e) => atualizarLinha(dia.valor, i, "fim", e.target.value)}
-                                />
-                              </div>
+                              <Input
+                                type="time"
+                                className="w-[92px] h-8 text-xs px-2 border-slate-200 bg-white dark:border-emerald-900/30 dark:bg-emerald-950/20 text-slate-900 dark:text-foreground focus-visible:ring-emerald-500"
+                                value={linha.fim}
+                                disabled={!podeEditar}
+                                onChange={(e) => atualizarLinha(dia.valor, i, "fim", e.target.value)}
+                              />
                               {atual.periodos.length > 1 && podeEditar && (
                                 <Button
                                   type="button"
