@@ -52,10 +52,31 @@ function tracking(utm: Record<string, unknown> | null | undefined) {
 
 export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
   const token = process.env["UTMIFY_API_TOKEN"];
-  if (!token) return;
+
+  console.log("[utmify] preparando envio", {
+    orderId: pedido.orderId,
+    status: pedido.status,
+    paymentMethod: pedido.paymentMethod,
+    valor: pedido.valor,
+    token_presente: Boolean(token && token.trim()),
+  });
+
+  if (!token || !token.trim()) {
+    console.error(
+      "[utmify] ENVIO CANCELADO: UTMIFY_API_TOKEN ausente ou vazio no ambiente do servidor.",
+      { orderId: pedido.orderId },
+    );
+    return;
+  }
 
   const criadoEm = pedido.criadoEm ?? new Date();
   const total = centavos(pedido.valor);
+
+  if (!pedido.cliente.email) {
+    console.warn("[utmify] cliente sem e-mail — a Utmify pode rejeitar o pedido", {
+      orderId: pedido.orderId,
+    });
+  }
 
   const body = {
     orderId: pedido.orderId,
@@ -93,19 +114,38 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
     isTest: false,
   };
 
+  console.log("[utmify] enviando payload:", JSON.stringify(body));
+
+  // Timeout curto: a Utmify nunca pode segurar a resposta ao usuário.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
   try {
     const res = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-token": token },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
-    if (!res.ok) {
-      console.error("utmify_falha", res.status, (await res.text()).slice(0, 300));
+    const texto = await res.text();
+    if (res.ok) {
+      console.log("[utmify] resposta OK", res.status, texto.slice(0, 500));
+    } else {
+      console.error("[utmify] resposta ERRO", res.status, texto.slice(0, 1000), {
+        orderId: pedido.orderId,
+        endpoint: ENDPOINT,
+      });
     }
   } catch (e) {
-    console.error("utmify_erro", e);
+    console.error("[utmify] falha de rede/timeout", {
+      orderId: pedido.orderId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
+  } finally {
+    clearTimeout(timer);
   }
 }
+
 
 /** Busca os dados da empresa usados na atribuição da venda. */
 export async function dadosUtmifyDaOrg(org: string) {
