@@ -15,7 +15,12 @@ export function useAcesso() {
     // curto para que upgrade/downgrade apareça rapidamente
     staleTime: 10_000,
     refetchOnWindowFocus: true,
-    retry: false,
+    // Falha de rede ou token em renovação não pode ser lida como "sem plano":
+    // tentamos de novo antes de considerar erro.
+    retry: 2,
+    retryDelay: (tentativa) => Math.min(1000 * 2 ** tentativa, 4000),
+    // Mantém o último contexto válido se um refetch falhar.
+    placeholderData: (anterior: any) => anterior,
   });
 
   const ctx = query.data ?? null;
