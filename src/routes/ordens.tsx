@@ -723,16 +723,8 @@ function ServicosPage() {
       setEtapa(1);
       setForm({ ...formVazio, data: new Date().toISOString().slice(0, 10) });
       setItens([]);
-      for (const key of [
-        ["lancamentos"],
-        ["lancamento-itens-todos"],
-        ["veiculos"],
-        ["dashboard"],
-        ["metrics"],
-        ["relatorios"],
-      ]) {
-        queryClient.invalidateQueries({ queryKey: key });
-      }
+      invalidarLancamentos(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["veiculos"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -746,7 +738,7 @@ function ServicosPage() {
     },
     onSuccess: () => {
       toast.success("Lançamento excluído");
-      queryClient.invalidateQueries({ queryKey: ["lancamentos"] });
+      invalidarLancamentos(queryClient);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -791,7 +783,7 @@ function ServicosPage() {
     },
     onSuccess: () => {
       toast.success("Status atualizado");
-      queryClient.invalidateQueries({ queryKey: ["lancamentos"] });
+      invalidarLancamentos(queryClient);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -806,7 +798,7 @@ function ServicosPage() {
     },
     onSuccess: (_d, v) => {
       toast.success(v.ativo ? "Novo link gerado" : "Link desativado");
-      queryClient.invalidateQueries({ queryKey: ["lancamentos"] });
+      invalidarLancamentos(queryClient);
     },
     onError: (e: Error) => toast.error(e.message),
   });
