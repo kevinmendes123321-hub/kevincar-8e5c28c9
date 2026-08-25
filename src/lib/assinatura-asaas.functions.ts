@@ -91,6 +91,22 @@ function origemDaRequisicao() {
   return `${url.protocol}//${url.host}`;
 }
 
+/** IP do visitante (obrigatório na Utmify). */
+function ipDaRequisicao(): string {
+  try {
+    const h = getRequest().headers;
+    const bruto =
+      h.get("cf-connecting-ip") ||
+      h.get("x-real-ip") ||
+      (h.get("x-forwarded-for") ?? "").split(",")[0] ||
+      "";
+    return bruto.trim() || "0.0.0.0";
+  } catch {
+    return "0.0.0.0";
+  }
+}
+
+
 /**
  * Gera o checkout hospedado recorrente do Asaas e devolve apenas a URL.
  * NÃO ativa plano, não muda status e não cria cobrança no sistema: o plano só
