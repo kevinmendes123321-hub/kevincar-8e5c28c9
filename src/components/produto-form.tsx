@@ -379,13 +379,14 @@ export function ProdutoForm({
           </Button>
         </DialogFooter>
       </DialogContent>
-
-      <CodigoBarrasScanner
-        aberto={scannerAberto}
-        onOpenChange={setScannerAberto}
-        onLido={(c) => setForm((f) => ({ ...f, codigo_barras: c }))}
-      />
     </Dialog>
+
+    <CodigoBarrasScanner
+      aberto={scannerAberto}
+      onOpenChange={setScannerAberto}
+      onLido={(c) => setForm((f) => ({ ...f, codigo_barras: c }))}
+    />
+    </>
   );
 }
 
