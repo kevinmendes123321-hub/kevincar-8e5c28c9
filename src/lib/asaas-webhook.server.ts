@@ -712,13 +712,24 @@ export async function processarWebhookAsaas(bruto: unknown): Promise<ResultadoWe
 
     if (!local) {
       const outroAmbiente = await ehDeOutroAmbiente(identificacao);
+      const detalhe = `ref=${identificacao.externalReference ?? "-"} assinatura=${
+        identificacao.assinaturaId ?? "-"
+      } cliente=${identificacao.clienteId ?? "-"}`;
+      console.error("[asaas-webhook] organizacao nao localizada", { evento, ...identificacao });
       await finalizar(
         outroAmbiente
-          ? `evento_de_outro_ambiente (backend em ${ambienteAtual()})`
-          : "organizacao_nao_localizada",
+          ? `evento_de_outro_ambiente (backend em ${ambienteAtual()}) | ${detalhe}`
+          : `organizacao_nao_localizada | ${detalhe}`,
       );
       return { status: 200, corpo: "ok" };
     }
+
+    console.log("[asaas-webhook] evento identificado", {
+      evento,
+      org: local.organization_id,
+      origem: local.origem,
+    });
+
 
     const { organization_id: org, assinatura, referencia } = local;
 
