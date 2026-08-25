@@ -213,7 +213,10 @@ function DadosOficinaCard() {
             responsavel: form.responsavel,
             telefone: form.telefone,
             email: form.email,
+            segmento: form.segmento,
+            segmento_outro: form.segmento_outro,
           },
+
         },
       });
       queryClient.invalidateQueries({ queryKey: ["organizacao-atual"] });
