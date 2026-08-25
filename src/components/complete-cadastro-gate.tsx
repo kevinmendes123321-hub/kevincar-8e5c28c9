@@ -21,8 +21,19 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
   const [salvando, setSalvando] = useState(false);
   const [pronto, setPronto] = useState(false);
 
+  // Rede de segurança: nunca deixar o app preso no spinner.
   useEffect(() => {
-    if (isLoading || !contexto) return;
+    const t = setTimeout(() => setPronto(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    // Sem contexto (erro de rede/consulta) → libera o app em vez de travar.
+    if (falhou || !contexto) {
+      setPronto(true);
+      return;
+    }
 
     const dadosMapeados: DadosCobrancaType = {
       responsavel: (contexto as any).organizacao_responsavel || "",
