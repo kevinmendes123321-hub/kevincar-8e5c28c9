@@ -193,6 +193,58 @@ export function ProdutoForm({
               )}
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-codigo" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
+                Código de barras (opcional)
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="prod-codigo"
+                  value={form.codigo_barras}
+                  autoComplete="off"
+                  className="text-base rounded-xl bg-muted/30 border-primary/10 h-12"
+                  onChange={(e) => setForm((f) => ({ ...f, codigo_barras: e.target.value }))}
+                  placeholder="Digite ou escaneie"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setScannerAberto(true)}
+                  className="h-12 shrink-0 gap-2 rounded-xl border-primary/20 px-4 font-bold"
+                >
+                  <ScanBarcode className="h-5 w-5" /> Scanner
+                </Button>
+              </div>
+              {produtoDuplicado && (
+                <div className="rounded-xl border border-warning/30 bg-warning/5 p-3 space-y-2">
+                  <p className="text-xs font-medium text-foreground">
+                    Este código já é de <strong>{produtoDuplicado.nome}</strong> — estoque{" "}
+                    {qtdFmt(produtoDuplicado.quantidade)}.
+                  </p>
+                  {onEntradaProduto && produtoDuplicado.ativo && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-lg font-bold"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onEntradaProduto(produtoDuplicado);
+                      }}
+                    >
+                      Fazer entrada nesse produto
+                    </Button>
+                  )}
+                  {!produtoDuplicado.ativo && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Esse produto está inativo. Reative-o para movimentar o estoque.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+
+
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="prod-sku" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">SKU / Código Interno</Label>
