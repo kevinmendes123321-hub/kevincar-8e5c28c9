@@ -28,6 +28,7 @@ import {
 import { PLANO_LABEL, type Plano } from "@/lib/planos";
 import { PLANOS_VENDA } from "@/lib/vendas";
 import { brl } from "@/lib/utils";
+import { lerUtmSalvas } from "@/lib/utmify";
 
 type Forma = "pix" | "cartao";
 
