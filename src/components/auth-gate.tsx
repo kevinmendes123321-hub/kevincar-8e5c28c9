@@ -51,14 +51,33 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
+    let vivo = true;
+    // Rede de segurança: se a sessão demorar/falhar, mostramos a tela de login
+    // em vez de deixar o app preso no spinner.
+    const timeout = setTimeout(() => {
+      if (vivo) setReady(true);
+    }, 5000);
+
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (!vivo) return;
       setSession(next);
-    });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
       setReady(true);
     });
-    return () => sub.subscription.unsubscribe();
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!vivo) return;
+        setSession(data.session);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (vivo) setReady(true);
+      });
+    return () => {
+      vivo = false;
+      clearTimeout(timeout);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   if (!ready) {

@@ -13,7 +13,7 @@ import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.
 import { supabase } from "@/integrations/supabase/client";
 
 export function CompleteCadastroGate({ children }: { children: React.ReactNode }) {
-  const { contexto, isLoading, recarregar } = useAcesso();
+  const { contexto, isLoading, falhou, recarregar } = useAcesso();
   const carregar = useServerFn(obterDadosCobranca);
   const salvar = useServerFn(salvarDadosCobranca);
 
@@ -21,8 +21,19 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
   const [salvando, setSalvando] = useState(false);
   const [pronto, setPronto] = useState(false);
 
+  // Rede de segurança: nunca deixar o app preso no spinner.
   useEffect(() => {
-    if (isLoading || !contexto) return;
+    const t = setTimeout(() => setPronto(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    // Sem contexto (erro de rede/consulta) → libera o app em vez de travar.
+    if (falhou || !contexto) {
+      setPronto(true);
+      return;
+    }
 
     const dadosMapeados: DadosCobrancaType = {
       responsavel: (contexto as any).organizacao_responsavel || "",
@@ -46,8 +57,10 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
       return;
     }
 
-    void carregar({}).then(r => setForm(r.dados));
-  }, [contexto, isLoading, carregar]);
+    void carregar({})
+      .then((r) => setForm(r.dados))
+      .catch(() => setPronto(true));
+  }, [contexto, isLoading, falhou, carregar]);
 
   async function handleSalvar(e: React.FormEvent) {
     e.preventDefault();
@@ -86,7 +99,7 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
     }
   }
 
-  if (isLoading || (!pronto && !form)) {
+  if (!pronto && !form) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

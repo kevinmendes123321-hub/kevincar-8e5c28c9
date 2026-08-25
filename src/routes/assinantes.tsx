@@ -200,8 +200,8 @@ function AssinantesPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (carregandoAcesso || falhou) return;
-    if (!isSuperAdmin) {
+    if (carregandoAcesso) return;
+    if (falhou || !isSuperAdmin) {
       toast.error("Área exclusiva do administrador geral.");
       void navigate({ to: "/", replace: true });
     }
