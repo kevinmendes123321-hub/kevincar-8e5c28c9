@@ -100,38 +100,82 @@ export const registrarOficina = createServerFn({ method: "POST" })
     const userId = criado.user.id;
 
     try {
-      const { data: org, error: erroOrg } = await supabaseAdmin
-        .from("organizations")
-        .insert({
-          nome: data.empresa,
-          responsavel: data.nome,
-          telefone: data.telefone ?? null,
-          email: data.email,
-          cnpj: cnpjDigitos,
-          cpf: cpfDigitos,
-          documento_tipo: tipo,
-          tipo_negocio: data.segmento,
-          tipo_negocio_outro: data.segmento_outro ?? null,
-          cep: data.cep,
-          endereco: data.endereco,
-          endereco_numero: data.endereco_numero,
-          endereco_complemento: data.endereco_complemento ?? null,
-          bairro: data.bairro,
-          cidade: data.cidade,
-          uf: data.uf,
-          utm_tracking: data.utm && Object.keys(data.utm).length > 0 ? data.utm : null,
-        })
-        .select("id")
-        .single();
+      const cepLimpo = somenteDigitos(data.cep) || null;
+      const ufLimpa = (data.uf ?? "").trim().toUpperCase().slice(0, 2) || null;
+      const utmLimpo =
+        data.utm && Object.keys(data.utm).length > 0
+          ? Object.fromEntries(
+              Object.entries(data.utm)
+                .filter(([, v]) => typeof v === "string" && v.length > 0)
+                .slice(0, 20),
+            )
+          : null;
+
+      const basePayload: Record<string, unknown> = {
+        nome: data.empresa,
+        responsavel: data.nome,
+        telefone: data.telefone ?? null,
+        email: data.email,
+        cnpj: cnpjDigitos,
+        cpf: cpfDigitos,
+        documento_tipo: tipo,
+        tipo_negocio: data.segmento,
+        tipo_negocio_outro: data.segmento_outro ?? null,
+        cep: cepLimpo,
+        endereco: data.endereco,
+        endereco_numero: data.endereco_numero,
+        endereco_complemento: data.endereco_complemento ?? null,
+        bairro: data.bairro,
+        cidade: data.cidade,
+        uf: ufLimpa,
+        utm_tracking: utmLimpo,
+      };
+
+      const inserirOrg = async (payload: Record<string, unknown>) =>
+        supabaseAdmin
+          .from("organizations")
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .insert(payload as any)
+          .select("id")
+          .single();
+
+      let { data: org, error: erroOrg } = await inserirOrg(basePayload);
+
+      // Coluna ainda não visível no cache da API (PGRST204): remove o campo e tenta de novo.
+      let tentativas = 0;
+      while (erroOrg?.code === "PGRST204" && tentativas < 6) {
+        const coluna = /'([^']+)' column/.exec(erroOrg.message ?? "")?.[1];
+        if (!coluna || !(coluna in basePayload)) break;
+        console.warn(`[onboarding] coluna ausente no cache da API, ignorando: ${coluna}`);
+        delete basePayload[coluna];
+        tentativas += 1;
+        ({ data: org, error: erroOrg } = await inserirOrg(basePayload));
+      }
+
       if (erroOrg?.code === "23505") {
         throw new Error(cpfDigitos ? CPF_DUPLICADO : CNPJ_DUPLICADO);
       }
-      if (erroOrg || !org) throw new Error("Falha ao criar a empresa.");
+      if (erroOrg || !org) {
+        console.error("[onboarding] falha ao criar empresa:", {
+          code: erroOrg?.code,
+          message: erroOrg?.message,
+          details: erroOrg?.details,
+          hint: erroOrg?.hint,
+        });
+        throw new Error(
+          `Falha ao criar a empresa.${erroOrg?.message ? ` (${erroOrg.message})` : ""}`,
+        );
+      }
+
 
       const { error: erroMembro } = await supabaseAdmin
         .from("organization_members")
-        .insert({ organization_id: org.id, user_id: userId, role: "owner" });
-      if (erroMembro) throw new Error("Falha ao vincular o usuário à empresa.");
+        .insert({ organization_id: org.id, user_id: userId, role: "owner", ativo: true });
+      if (erroMembro) {
+        console.error("[onboarding] falha ao vincular usuário:", erroMembro);
+        throw new Error(`Falha ao vincular o usuário à empresa. (${erroMembro.message})`);
+      }
+
 
       const fim = new Date();
       fim.setDate(fim.getDate() + DIAS_TESTE);
