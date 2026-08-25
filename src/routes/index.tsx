@@ -912,32 +912,15 @@ function Dashboard() {
             .map((kpi) => (
               <motion.div
                 key={kpi.id}
-                whileHover={{ y: -4 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className={cn(
-                  "group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-[1px] transition-all hover:border-primary/20 dark:border-primary/5 dark:bg-[#06130D]/40 dark:border-white/5",
-                  !editando && "cursor-pointer"
+                  "relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-[1px] transition-all dark:border-primary/5 dark:bg-[#06130D]/40 dark:border-white/5"
                 )}
-                onClick={() => {
-                  if (editando) return;
-                  
-                  // Veículos em andamento (mini cards)
-                  if (kpi.id === "veiculos" || kpi.id === "servicos_andamento") {
-                    navigate({ to: "/ordens", search: { status: "em_servico" } });
-                  } else if (kpi.id === "servicos_total") {
-                    navigate({ to: "/ordens", search: { 
-                      inicio: range?.start ? format(range.start, "yyyy-MM-dd") : undefined,
-                      fim: range?.end ? format(range.end, "yyyy-MM-dd") : undefined
-                    } });
-                  } else if (kpi.id === "clientes") {
-                    navigate({ to: "/clientes" });
-                  }
-                }}
               >
-                <div className="h-full w-full rounded-[15px] bg-white transition-colors group-hover:bg-slate-50 dark:bg-[#06130D]/60 dark:backdrop-blur-md dark:group-hover:bg-[#0A1F15]/80">
+                <div className="h-full w-full rounded-[15px] bg-white transition-colors dark:bg-[#06130D]/60 dark:backdrop-blur-md">
                   <Card className="border-none bg-transparent shadow-none">
                     <CardContent className="flex items-center gap-3 p-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary transition-transform group-hover:scale-110">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary">
                         <kpi.icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
