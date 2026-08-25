@@ -83,7 +83,15 @@ const gestaoBase: ItemMenu[] = [
 ];
 
 const WHATSAPP_LINK =
-  "https://wa.me/74991200711?text=Olá,%20preciso%20de%20ajuda%20com%20o%20Gestor%20Pro";
+  "https://wa.me/5574991200711?text=Olá,%20preciso%20de%20ajuda%20com%20o%20Gestor%20Pro";
+
+function abrirWhatsappExterno() {
+  const a = document.createElement("a");
+  a.href = WHATSAPP_LINK;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.click();
+}
 
 export function AppSidebar() {
   const { state, isMobile, setOpenMobile } = useSidebar();
@@ -271,7 +279,7 @@ export function AppSidebar() {
 
       <button
         type="button"
-        onClick={() => setSuporteAberto(true)}
+        onClick={abrirWhatsappExterno}
         aria-label="Suporte rápido pelo WhatsApp"
         title="Suporte rápido"
         className="fixed bottom-6 right-6 z-40 mb-[env(safe-area-inset-bottom)] mr-[env(safe-area-inset-right)] flex h-14 w-14 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-xl ring-2 ring-white/20 transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-whatsapp focus:ring-offset-2"
