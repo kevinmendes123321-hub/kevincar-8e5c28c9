@@ -370,7 +370,7 @@ export function ProdutoForm({
           </Button>
           <Button 
             onClick={() => salvar.mutate()} 
-            disabled={salvar.isPending}
+            disabled={salvar.isPending || Boolean(produtoDuplicado)}
             className="rounded-xl bg-success text-success-foreground hover:bg-success/90 shadow-lg shadow-success/20 font-bold px-8"
           >
             {salvar.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
@@ -378,7 +378,14 @@ export function ProdutoForm({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      <CodigoBarrasScanner
+        aberto={scannerAberto}
+        onOpenChange={setScannerAberto}
+        onLido={(c) => setForm((f) => ({ ...f, codigo_barras: c }))}
+      />
     </Dialog>
   );
 }
+
 
