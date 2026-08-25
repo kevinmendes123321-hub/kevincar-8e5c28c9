@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Box, Info } from "lucide-react";
+import { Loader2, Box, Info, ScanBarcode } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,12 +23,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { categoriasPara, type Produto } from "@/lib/estoque";
+import { CodigoBarrasScanner } from "@/components/codigo-barras-scanner";
+import { categoriasPara, normalizarCodigo, qtdFmt, type Produto } from "@/lib/estoque";
 import { mascaraMoeda, moedaParaCampo, parseMoeda } from "@/lib/utils";
 
 const vazio = {
   nome: "",
   sku: "",
+  codigo_barras: "",
   categoria: "",
   estoque_minimo: "",
   preco_custo: "",
@@ -46,7 +48,12 @@ type Props = {
   produto: Produto | null;
   tipoNegocio?: string | null;
   produtos: Produto[];
+  /** Código lido no scanner quando o produto ainda não existe. */
+  codigoInicial?: string | null;
+  /** Abre a entrada de estoque no produto já existente com aquele código. */
+  onEntradaProduto?: (p: Produto) => void;
 };
+
 
 export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produtos }: Props) {
   const qc = useQueryClient();
