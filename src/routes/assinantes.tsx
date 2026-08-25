@@ -144,26 +144,45 @@ type Assinante = {
   } | null;
 };
 
-/** Em teste válido o plano efetivo é Premium, mesmo que o plano gravado seja outro. */
+/** Em teste válido o plano efetivo é Premium; teste vencido não vale plano nenhum. */
+function testeValidoDe(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  return Boolean(
+    a && a.status === "teste" && a.teste_fim && new Date(`${a.teste_fim}T23:59:59`) >= new Date(),
+  );
+}
+
+function testeExpiradoDe(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  return Boolean(a && a.status === "teste" && !testeValidoDe(a));
+}
+
+/** Teste vencido é exibido como "Vencida" até a rotina automática regularizar o registro. */
+function statusEfetivo(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  if (!a) return null;
+  return testeExpiradoDe(a) ? ("vencida" as StatusAssinatura) : a.status;
+}
+
 function rotuloPlano(a: Assinante["assinatura"]) {
   if (!a) return "—";
-  const testeValido =
-    a.status === "teste" && Boolean(a.teste_fim) && new Date(`${a.teste_fim}T23:59:59`) >= new Date();
-  return testeValido ? "Teste Premium" : planoLabel[a.plano];
+  if (testeExpiradoDe(a)) return "Sem plano";
+  return testeValidoDe(a) ? "Teste Premium" : planoLabel[a.plano];
 }
 
 function PlanoBadge({ assinatura }: { assinatura: Assinante["assinatura"] }) {
   if (!assinatura) return <span>—</span>;
   const plano = assinatura.plano;
-  const testeValido =
-    assinatura.status === "teste" &&
-    Boolean(assinatura.teste_fim) &&
-    new Date(`${assinatura.teste_fim}T23:59:59`) >= new Date();
+  const testeValido = testeValidoDe(assinatura);
+  const expirado = testeExpiradoDe(assinatura);
 
-
-  const Icon = testeValido || plano === "premium" ? Crown : plano === "profissional" ? Briefcase : Award;
-  const cor =
-    testeValido || plano === "premium"
+  const Icon = expirado
+    ? ShieldAlert
+    : testeValido || plano === "premium"
+      ? Crown
+      : plano === "profissional"
+        ? Briefcase
+        : Award;
+  const cor = expirado
+    ? "border-muted-foreground/30 dark:border-muted-foreground/50 bg-muted/5 dark:bg-muted/10 text-muted-foreground"
+    : testeValido || plano === "premium"
       ? "border-amber-500/50 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-500 border-amber-300 dark:border-amber-500/50"
       : "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 border-emerald-300 dark:border-emerald-500/50";
 
@@ -174,6 +193,7 @@ function PlanoBadge({ assinatura }: { assinatura: Assinante["assinatura"] }) {
     </Badge>
   );
 }
+
 
 function StatusBadge({ status }: { status: StatusAssinatura | null }) {
   if (!status) return <span className="text-xs text-muted-foreground">—</span>;
