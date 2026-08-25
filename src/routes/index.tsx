@@ -39,6 +39,8 @@ import {
 import { ptBR } from "date-fns/locale";
 
 import { brl, cn } from "@/lib/utils";
+import { dataHojeSP } from "@/lib/dashboard-cache";
+
 import { lerPreferencia, gravarPreferencia } from "@/lib/marca";
 import { configSegmento } from "@/lib/segmento-item";
 import { PageHeader } from "@/components/page-header";
