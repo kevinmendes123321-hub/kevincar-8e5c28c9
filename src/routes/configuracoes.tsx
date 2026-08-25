@@ -296,7 +296,46 @@ function DadosOficinaCard() {
               disabled={!pode("configuracoes.editar")}
             />
           </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Tipo de negócio</Label>
+            <Select
+              value={form.segmento || undefined}
+              onValueChange={(v) => set("segmento", v)}
+              disabled={!pode("configuracoes.editar")}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o segmento" />
+              </SelectTrigger>
+              <SelectContent>
+                {SEGMENTOS.map((s) => (
+                  <SelectItem key={s.value} value={s.value}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {form.segmento === "outro" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider">Descreva o segmento</Label>
+              <Input
+                value={form.segmento_outro}
+                onChange={(e) => set("segmento_outro", e.target.value)}
+                placeholder="Ex: Assistência técnica"
+                disabled={!pode("configuracoes.editar")}
+              />
+            </div>
+          )}
         </div>
+
+        {!pode("configuracoes.editar") && (
+          <p className="text-xs text-muted-foreground">
+            Somente o proprietário ou gerente da sua empresa pode alterar estes dados.
+          </p>
+        )}
+
 
         {pode("configuracoes.editar") && (
           <div className="pt-2 flex justify-end">
