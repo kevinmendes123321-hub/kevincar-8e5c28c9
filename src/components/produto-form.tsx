@@ -55,9 +55,18 @@ type Props = {
 };
 
 
-export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produtos }: Props) {
+export function ProdutoForm({
+  aberto,
+  onOpenChange,
+  produto,
+  tipoNegocio,
+  produtos,
+  codigoInicial,
+  onEntradaProduto,
+}: Props) {
   const qc = useQueryClient();
   const [form, setForm] = useState(vazio);
+  const [scannerAberto, setScannerAberto] = useState(false);
   const categorias = categoriasPara(tipoNegocio);
 
   useEffect(() => {
@@ -67,6 +76,7 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
         ? {
             nome: produto.nome,
             sku: produto.sku ?? "",
+            codigo_barras: produto.codigo_barras ?? "",
             categoria: produto.categoria ?? "",
             estoque_minimo: String(produto.estoque_minimo ?? ""),
             preco_custo: produto.preco_custo ? moedaParaCampo(produto.preco_custo) : "",
@@ -75,9 +85,9 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
             ativo: produto.ativo,
             quantidade: "",
           }
-        : vazio,
+        : { ...vazio, codigo_barras: normalizarCodigo(codigoInicial) },
     );
-  }, [aberto, produto]);
+  }, [aberto, produto, codigoInicial]);
 
   const nomeRepetido =
     form.nome.trim().length > 1 &&
@@ -87,13 +97,25 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
         p.nome.trim().toLowerCase() === form.nome.trim().toLowerCase(),
     );
 
+  const codigoNormalizado = normalizarCodigo(form.codigo_barras);
+  const produtoDuplicado =
+    codigoNormalizado.length > 0
+      ? produtos.find(
+          (p) => p.id !== produto?.id && normalizarCodigo(p.codigo_barras) === codigoNormalizado,
+        ) ?? null
+      : null;
+
   const salvar = useMutation({
     mutationFn: async () => {
       const nome = form.nome.trim();
       if (!nome) throw new Error("Informe o nome do produto");
+      if (produtoDuplicado) {
+        throw new Error(`Este código de barras já pertence a "${produtoDuplicado.nome}".`);
+      }
       const payload = {
         nome,
         sku: form.sku.trim() || null,
+        codigo_barras: codigoNormalizado || null,
         categoria: form.categoria.trim() || null,
         estoque_minimo: num(form.estoque_minimo),
         preco_custo: parseMoeda(form.preco_custo),
@@ -121,9 +143,12 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
       toast.error(
         e.message.includes("produtos_org_sku_idx")
           ? "Já existe um produto com este SKU nesta oficina."
-          : e.message,
+          : e.message.includes("produtos_org_codigo_barras_idx")
+            ? "Já existe um produto com este código de barras nesta oficina."
+            : e.message,
       ),
   });
+
 
   return (
     <Dialog open={aberto} onOpenChange={onOpenChange}>
