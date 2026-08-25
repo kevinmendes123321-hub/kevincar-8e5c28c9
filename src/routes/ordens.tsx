@@ -1743,6 +1743,36 @@ function ServicosPage() {
               </div>
 
 
+              <div className="space-y-3 rounded-xl border border-border bg-muted/10 p-4">
+                <Label>☑ Utilizou scanner?</Label>
+                <div className="flex gap-2">
+                  {[true, false].map((op) => (
+                    <Button
+                      key={String(op)}
+                      type="button"
+                      size="sm"
+                      variant={form.usouScanner === op ? "default" : "secondary"}
+                      onClick={() => setForm({ ...form, usouScanner: op, valorScanner: op ? form.valorScanner : "" })}
+                    >
+                      {op ? "Sim" : "Não"}
+                    </Button>
+                  ))}
+                </div>
+                {form.usouScanner && (
+                  <div className="space-y-2 pt-2">
+                    <Label htmlFor="valorScanner" className="text-xs font-semibold text-muted-foreground">💻 Valor do scanner (R$)</Label>
+                    <Input
+                      id="valorScanner"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      className="safari-input-fix text-base"
+                      value={form.valorScanner}
+                      onChange={(e) => setForm({ ...form, valorScanner: mascaraMoeda(e.target.value) })}
+                    />
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label className="text-xs font-semibold text-muted-foreground">📌 Situação da OS</Label>
                 <Select
@@ -1832,35 +1862,6 @@ function ServicosPage() {
                 </CollapsibleTrigger>
                 <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
                   <div ref={maisOpcoesRef} className="space-y-4 pt-4">
-                  <div className="space-y-3 rounded-xl border border-border bg-muted/10 p-4">
-                    <Label>☑ Utilizou scanner?</Label>
-                    <div className="flex gap-2">
-                      {[true, false].map((op) => (
-                        <Button
-                          key={String(op)}
-                          type="button"
-                          size="sm"
-                          variant={form.usouScanner === op ? "default" : "secondary"}
-                          onClick={() => setForm({ ...form, usouScanner: op, valorScanner: op ? form.valorScanner : "" })}
-                        >
-                          {op ? "Sim" : "Não"}
-                        </Button>
-                      ))}
-                    </div>
-                    {form.usouScanner && (
-                      <div className="space-y-2 pt-2">
-                        <Label htmlFor="valorScanner" className="text-xs font-semibold text-muted-foreground">💻 Valor do scanner (R$)</Label>
-                        <Input
-                          id="valorScanner"
-                          inputMode="decimal"
-                          placeholder="0,00"
-                          className="safari-input-fix text-base"
-                          value={form.valorScanner}
-                          onChange={(e) => setForm({ ...form, valorScanner: mascaraMoeda(e.target.value) })}
-                        />
-                      </div>
-                    )}
-                  </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-muted-foreground">Forma de pagamento</Label>
                     <Select
