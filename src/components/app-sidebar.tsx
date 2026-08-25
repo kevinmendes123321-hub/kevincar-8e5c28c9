@@ -86,11 +86,7 @@ const WHATSAPP_LINK =
   "https://wa.me/5574991200711?text=Olá,%20preciso%20de%20ajuda%20com%20o%20Gestor%20Pro";
 
 function abrirWhatsappExterno() {
-  const a = document.createElement("a");
-  a.href = WHATSAPP_LINK;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.click();
+  window.open(WHATSAPP_LINK, "_blank", "noopener,noreferrer");
 }
 
 export function AppSidebar() {
