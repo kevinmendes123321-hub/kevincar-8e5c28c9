@@ -114,8 +114,8 @@ export function useProdutos(apenasAtivos = false) {
     enabled: !carregandoAcesso,
     queryFn: async () => {
       const campos = podeFinanceiro
-        ? "id, nome, sku, categoria, quantidade, estoque_minimo, preco_custo, preco_venda, observacao, ativo, created_at"
-        : "id, nome, sku, categoria, quantidade, estoque_minimo, observacao, ativo, created_at";
+        ? "id, nome, sku, codigo_barras, categoria, quantidade, estoque_minimo, preco_custo, preco_venda, observacao, ativo, created_at"
+        : "id, nome, sku, codigo_barras, categoria, quantidade, estoque_minimo, observacao, ativo, created_at";
       let q = (supabase as any)
         .from(podeFinanceiro ? "produtos" : "produtos_operacional")
         .select(campos)
