@@ -168,12 +168,16 @@ function Dashboard() {
   const { data: despesasTodas = [], isLoading: carregandoDespesas } = useQuery({
     enabled: financeiroAvancado && podeFinanceiro,
     queryKey: ["despesas"],
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase.from("despesas").select("*");
       if (error) throw error;
       return (data ?? []) as unknown as Despesa[];
     },
   });
+
 
   const { data: organizacao, isLoading: carregandoOrganizacao } = useOrganizacao();
 
