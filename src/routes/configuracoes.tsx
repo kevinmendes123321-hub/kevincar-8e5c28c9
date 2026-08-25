@@ -2,10 +2,11 @@ import { useMemo, useEffect, useState, useRef } from "react";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Settings, Crown, ChevronRight, Monitor, MessageCircle, MapPin, Hash } from "lucide-react";
+import { Loader2, Save, Settings, Crown, ChevronRight, Monitor, MessageCircle, MapPin, Hash, Building2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { salvarMetaFaturamento } from "@/lib/financeiro.functions";
+import { atualizarDadosOficina } from "@/lib/organizacao.functions";
 import { useAcesso } from "@/hooks/use-acesso";
 
 import { PageHeader } from "@/components/page-header";
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { digitos, formatarCep, UFS, validarCobranca } from "@/lib/cobranca";
 import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.functions";
+import { mascararTelefone } from "@/lib/telefone";
 
 
 export const Route = createFileRoute("/configuracoes")({
