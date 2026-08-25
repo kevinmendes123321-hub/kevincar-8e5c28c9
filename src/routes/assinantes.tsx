@@ -218,16 +218,17 @@ function StatusBadge({ status }: { status: StatusAssinatura | null }) {
 }
 
 function AssinantesPage() {
-  const { isSuperAdmin, isLoading: carregandoAcesso, falhou } = useAcesso();
+  const { contexto, isSuperAdmin, isLoading: carregandoAcesso, falhou, recarregar } = useAcesso();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (carregandoAcesso) return;
-    if (falhou || !isSuperAdmin) {
+    if (carregandoAcesso || falhou || !contexto) return;
+    // Só expulsa quando o contexto carregou de fato e o usuário não é admin.
+    if (!isSuperAdmin) {
       toast.error("Área exclusiva do administrador geral.");
       void navigate({ to: "/", replace: true });
     }
-  }, [carregandoAcesso, falhou, isSuperAdmin, navigate]);
+  }, [carregandoAcesso, contexto, falhou, isSuperAdmin, navigate]);
 
   if (carregandoAcesso) {
     return (
@@ -236,6 +237,23 @@ function AssinantesPage() {
       </div>
     );
   }
+
+  // Falha técnica ao carregar o contexto não é "acesso negado".
+  if (falhou || !contexto) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground" />
+        <h1 className="text-xl font-bold">Não foi possível verificar seu acesso</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Houve uma falha ao consultar seus dados de acesso. Tente novamente.
+        </p>
+        <Button variant="outline" onClick={() => void recarregar()}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  }
+
 
   if (!isSuperAdmin) {
     return (

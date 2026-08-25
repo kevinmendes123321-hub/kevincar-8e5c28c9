@@ -106,14 +106,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
 import { CompleteCadastroGate } from "./complete-cadastro-gate";
 
 function AssinaturaGate({ children }: { children: ReactNode }) {
-  const { contexto, isLoading } = useAcesso();
+  const { contexto, isLoading, isSuperAdmin, papel } = useAcesso();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
+  // Erro ao carregar o contexto nunca vira bloqueio: sem contexto confiável o
+  // app segue e a própria tela mostra o estado de erro.
   if (isLoading || !contexto) return <>{children}</>;
-  // A página "Meu plano" continua acessível mesmo bloqueado: é onde o cliente
-  // contrata a assinatura para voltar a usar o sistema.
-  if (contexto.bloqueado && pathname !== "/plano") {
-    return <BloqueioScreen motivo={contexto.motivo_bloqueio} />;
+  // Super admin nunca depende de teste ou assinatura de uma oficina.
+  if (isSuperAdmin) return <>{children}</>;
+
+  // O proprietário bloqueado precisa continuar chegando em "Meu plano" e no
+  // checkout — são as telas necessárias para pagar e reativar.
+  const rotasLiberadas = pathname === "/plano" || pathname.startsWith("/plano/");
+  if (contexto.bloqueado && !rotasLiberadas) {
+    return (
+      <BloqueioScreen motivo={contexto.motivo_bloqueio} podeContratar={papel === "owner"} />
+    );
   }
 
   const emTeste = Boolean(contexto.em_teste) && contexto.dias_teste !== null && contexto.dias_teste !== undefined;
@@ -134,7 +142,13 @@ function AssinaturaGate({ children }: { children: ReactNode }) {
 }
 
 
-function BloqueioScreen({ motivo }: { motivo?: string | null }) {
+function BloqueioScreen({
+  motivo,
+  podeContratar = true,
+}: {
+  motivo?: string | null;
+  podeContratar?: boolean;
+}) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sidebar px-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-lg">
@@ -143,13 +157,16 @@ function BloqueioScreen({ motivo }: { motivo?: string | null }) {
           {motivo ?? "Seu teste terminou"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora
-          mesmo.
+          {podeContratar
+            ? "Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora mesmo."
+            : "Seus dados continuam guardados. Peça ao proprietário da empresa para reativar a assinatura."}
         </p>
         <div className="mt-6 space-y-2">
-          <Button asChild className="w-full">
-            <Link to="/plano">Ver planos e assinar</Link>
-          </Button>
+          {podeContratar && (
+            <Button asChild className="w-full">
+              <Link to="/plano">Ver planos e assinar</Link>
+            </Button>
+          )}
           <Button asChild variant="outline" className="w-full">
             <a
               href={linkSuporte(`Quero ativar minha assinatura ${MARCA.nome}.`)}
