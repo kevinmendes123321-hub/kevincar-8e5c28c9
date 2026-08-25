@@ -57,6 +57,8 @@
   --color-info-foreground: var(--info-foreground);
   --color-navy: var(--navy);
   --color-primary-dark: var(--primary-dark);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -113,6 +115,8 @@
   --header-border: oklch(1 0 0 / 12%);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.627 0.17 149.2);
+  --whatsapp: #25D366;
+  --whatsapp-foreground: #ffffff;
 }
 
 .dark {
@@ -158,6 +162,8 @@
   --sidebar-accent-foreground: oklch(0.984 0.004 160);
   --sidebar-border: oklch(0.723 0.192 149.6 / 16%);
   --sidebar-ring: oklch(0.723 0.192 149.6);
+  --whatsapp: #25D366;
+  --whatsapp-foreground: #ffffff;
 }
 
 html.dark {
