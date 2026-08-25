@@ -593,7 +593,7 @@ function Painel() {
                             <PlanoBadge assinatura={o.assinatura} />
                           </TableCell>
                           <TableCell>
-                            <StatusBadge status={o.assinatura?.status ?? null} />
+                            <StatusBadge status={statusEfetivo(o.assinatura)} />
                           </TableCell>
                           <TableCell className="text-right font-medium text-slate-900 dark:text-white">
                             {moeda(Number(o.assinatura?.valor_mensal ?? 0))}
@@ -694,7 +694,7 @@ function Painel() {
                             </p>
                           </div>
                         </div>
-                        <StatusBadge status={o.assinatura?.status ?? null} />
+                        <StatusBadge status={statusEfetivo(o.assinatura)} />
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-y-2 gap-x-4 text-[11px] text-muted-foreground">
                         <div className="flex flex-col">
@@ -890,7 +890,7 @@ function DetalheAssinante({
         </div>
         <div className="space-y-1.5">
           <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold dark:text-muted-foreground">Status da Conta</p>
-          <StatusBadge status={sub.status ?? null} />
+          <StatusBadge status={statusEfetivo(sub)} />
         </div>
         <div className="space-y-1.5">
           <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold dark:text-muted-foreground">Início</p>
