@@ -108,6 +108,14 @@ async function registrarPedidoUtmify(entrada: {
   utm?: Record<string, string> | null;
 }) {
   try {
+    console.log("[utmify] pedido do checkout", {
+      orderId: entrada.orderId,
+      plano: entrada.plano,
+      periodo: entrada.periodo,
+      paymentMethod: entrada.paymentMethod,
+      status: entrada.status,
+      utm_sessao: entrada.utm ? Object.keys(entrada.utm) : [],
+    });
     const { enviarPedidoUtmify, dadosUtmifyDaOrg, salvarUtmDaOrg } = await import(
       "@/lib/utmify.server"
     );
@@ -127,10 +135,15 @@ async function registrarPedidoUtmify(entrada: {
       utm: entrada.utm ?? cliente.utm,
       pagoEm: entrada.status === "paid" ? new Date() : null,
     });
+    console.log("[utmify] pedido do checkout finalizado", { orderId: entrada.orderId });
   } catch (e) {
-    console.error("utmify_pedido_falhou", e);
+    console.error("[utmify] pedido do checkout falhou", {
+      orderId: entrada.orderId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
   }
 }
+
 
 export const criarCheckoutAssinatura = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
