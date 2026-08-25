@@ -1,50 +1,34 @@
-# Alinhar a Vercel ao banco atual (um único ambiente)
+# Check-up do fluxo Asaas → banco → UTMify
 
-## 1. Variáveis para colar na Vercel
+## O que verifiquei agora (dados reais, não suposição)
 
-Públicas (podem ficar no build do site):
+**Banco / eventos**
+- `asaas_webhook_eventos`: 20 linhas. As duas mais recentes chegaram às **04:28 de hoje** e foram processadas **sem erro** (`erro = null`) — são `SUBSCRIPTION_CREATED` das assinaturas `sub_ci059cgdju2jvdpi` (profissional, R$ 69,90) e `sub_n4fvs7vrbsdetwhh` (básico, R$ 39,90), ambas Pix, da empresa `joao bike` (primeplay.ofcial@gmail.com), que **existe neste banco**. Ou seja: o ambiente que você testou agora já está ligado a este backend e o webhook está autenticando (200 OK).
+- Os erros `organizacao_nao_localizada` são todos das 02:58/03:04 — backlog do teste anterior, feito no banco antigo.
+- `subscriptions`: a assinatura do `joao bike` está `ativa` / `confirmado`, atualizada às 04:28 pelo próprio webhook.
+- `utmify_envios`: **ainda 0 linhas** — o código que grava esse registro não está publicado; o site em produção roda a versão anterior.
 
-```text
-VITE_SUPABASE_URL=https://dmzlqikfqlclsrtgovok.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT
-VITE_SUPABASE_ANON_KEY=sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT
-VITE_SUPABASE_PROJECT_ID=dmzlqikfqlclsrtgovok
-SUPABASE_URL=https://dmzlqikfqlclsrtgovok.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT
-```
+**Asaas**
+- Webhooks cadastrados: 2, ambos habilitados e **não interrompidos** — "Gestor Pro Lovable Oficial" (`kevincar.lovable.app`, 4 eventos) e "Gestor Pro Produção" (URL de projeto, 9 eventos).
+- A cobrança gerada agora, `pay_h7eswlvp30piqer3`, está **PENDING**. Nenhum evento `PAYMENT_RECEIVED`/`PAYMENT_CONFIRMED` existe na base — nenhum Pix de teste foi efetivamente pago até agora. Sem pagamento, não há como a UTMify receber o `paid`.
 
-Também precisam existir na Vercel (mesmos valores já usados aqui):
-`ASAAS_API_KEY`, `ASAAS_ENV`, `ASAAS_WEBHOOK_TOKEN`, `UTMIFY_API_TOKEN`,
-`RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY`.
+**RLS**
+- `organizations`, `subscriptions`, `asaas_webhook_eventos`, `utmify_envios`, `assinatura_pagamentos`, `app_roles`: RLS ativado em todas, com política. `asaas_webhook_eventos` e `utmify_envios` são leitura só para super admin, sem acesso anônimo.
+- O verificador aponta 1 tabela com RLS ligado e nenhuma política (fica inacessível, não exposta) e 19 funções `SECURITY DEFINER` chamáveis por usuário logado — nenhuma delas é crítica por si só, mas vale revisar em bloco à parte.
 
-**Sobre a `SUPABASE_SERVICE_ROLE_KEY`:** essa chave não fica acessível para leitura
-no backend gerenciado — não consigo exibi-la e não existe um valor que eu possa
-colar aqui. Sem ela, a Vercel não consegue rodar as partes privilegiadas
-(webhook do Asaas, envio para a UTMify, criação de empresa no cadastro).
-Duas saídas, escolha uma:
+## O que fazer, em ordem
 
-- **A (recomendada):** manter o site publicado pelo Lovable e apontar o domínio
-  `gestorprø.com` para ele. Um só ambiente, sem chave para copiar, e o webhook
-  do Asaas já aponta para esse endereço.
-- **B:** continuar na Vercel usando um projeto de banco próprio, com chave de
-  serviço que você mesmo controle. Nesse caso os dois ambientes continuam
-  separados e o problema volta.
+1. **Publicar** o app. É o que liga o registro em `utmify_envios` e as melhorias de identificação do webhook em produção.
+2. **Consolidar o webhook do Asaas em uma URL só** — manter a que corresponde ao domínio que você vai usar de verdade e desativar a outra, para não processar o mesmo evento duas vezes.
+3. **Pagar de fato** o Pix `pay_h7eswlvp30piqer3` (ou gerar outro e pagar). Esse é o passo que falta: todos os testes até aqui pararam em PENDING.
+4. Eu consulto `utmify_envios` e mostro, linha a linha, o status HTTP e a resposta exata da UTMify nos dois momentos (`waiting_payment` e `paid`), além do evento correspondente em `asaas_webhook_eventos`.
 
-## 2. Depois de alinhar
+## Itens que dependem só de você (não tenho acesso)
 
-1. Publicar aqui (o registro em `utmify_envios` passa a valer em produção).
-2. Conferir que o webhook do Asaas aponta para o mesmo domínio final,
-   com o token no header `asaas-access-token`.
-3. Fazer um Pix de teste e **pagar de fato** — as cobranças de teste até agora
-   estão `PENDING` no Asaas, então nunca houve evento de pagamento.
-4. Eu consulto `utmify_envios` e mostro o status HTTP e a resposta exata da
-   UTMify nos dois momentos (`waiting_payment` e `paid`).
+- **Vercel — variáveis:** confirmar que `ASAAS_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `UTMIFY_API_TOKEN`, `ASAAS_WEBHOOK_TOKEN`, `RESEND_API_KEY` e `TURNSTILE_SECRET_KEY` estão **sem** prefixo `VITE_` e apenas em Production/Preview. Só podem ter `VITE_` a URL do backend, a chave publicável e o id do pixel da UTMify.
+- **Asaas — chaves de API:** revogar chaves antigas/de teste que não estejam mais em uso.
+- **Vercel — Runtime Logs:** deixar aberto durante o próximo teste; se aparecer "Missing environment variable", é sinal de variável de servidor faltando.
 
-## 3. Contas criadas no ambiente antigo
+## Ajuste de código previsto (pequeno)
 
-A conta usada no teste (joao mendes / primeplayy.ofcial@gmail.com) e as
-cobranças ligadas a ela existem só no banco anterior. Depois do alinhamento,
-essas cobranças continuarão sem empresa correspondente aqui — o webhook já as
-classifica como `empresa_do_banco_antigo` e as ignora sem gerar ruído. Se
-alguma dessas vendas precisar aparecer na UTMify, uso o reenvio manual
-informando o id da cobrança, desde que a empresa exista neste banco.
+Nenhum ajuste é necessário para o fluxo funcionar. Único ponto opcional: registrar também em `utmify_envios` o momento em que a assinatura é criada sem cobrança imediata, para o rastro ficar completo mesmo quando o Pix demora a ser gerado.
