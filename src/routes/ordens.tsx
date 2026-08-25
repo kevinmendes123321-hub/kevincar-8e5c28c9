@@ -1762,6 +1762,64 @@ function ServicosPage() {
                 </Select>
               </div>
 
+              <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 shadow-inner">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">💳 Situação do pagamento</Label>
+                  <Select
+                    value={form.situacaoPagamento}
+                    onValueChange={(v) => setForm({ ...form, situacaoPagamento: v })}
+                  >
+                    <SelectTrigger className="bg-card">
+                      <SelectValue placeholder="Selecione a situação" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SITUACOES_PAGAMENTO.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {form.situacaoPagamento === "pago_parcialmente" && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                    <Label htmlFor="valorRecebido" className="text-xs font-semibold text-muted-foreground">Valor recebido (R$)</Label>
+                    <Input
+                      id="valorRecebido"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      className="safari-input-fix text-base bg-card"
+                      value={form.valorRecebido}
+                      onChange={(e) => {
+                        const val = parseMoeda(e.target.value);
+                        if (val > totalLancamento) {
+                          toast.error("O valor recebido não pode ser maior que o total");
+                          return;
+                        }
+                        setForm({ ...form, valorRecebido: mascaraMoeda(e.target.value) });
+                      }}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Saldo restante: <span className="font-bold text-primary">{brl(totalLancamento - parseMoeda(form.valorRecebido))}</span>
+                    </p>
+                  </div>
+                )}
+
+                {form.situacaoPagamento === "a_prazo" && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                    <Label htmlFor="dataPrevista" className="text-xs font-semibold text-muted-foreground">Data prevista para pagamento</Label>
+                    <Input
+                      id="dataPrevista"
+                      type="date"
+                      className="safari-input-fix text-base bg-card"
+                      value={form.dataPrevistaPagamento}
+                      onChange={(e) => setForm({ ...form, dataPrevistaPagamento: e.target.value })}
+                    />
+                  </div>
+                )}
+              </div>
+
               <Collapsible open={maisOpcoesAberto} onOpenChange={setMaisOpcoesAberto}>
                 <CollapsibleTrigger asChild>
                   <button
@@ -1849,63 +1907,6 @@ function ServicosPage() {
                     </Select>
                   </div>
                   )}
-                  <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 shadow-inner">
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-muted-foreground">💳 Situação do pagamento</Label>
-                      <Select
-                        value={form.situacaoPagamento}
-                        onValueChange={(v) => setForm({ ...form, situacaoPagamento: v })}
-                      >
-                        <SelectTrigger className="bg-card">
-                          <SelectValue placeholder="Selecione a situação" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {SITUACOES_PAGAMENTO.map((s) => (
-                            <SelectItem key={s.value} value={s.value}>
-                              {s.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {form.situacaoPagamento === "pago_parcialmente" && (
-                      <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
-                        <Label htmlFor="valorRecebido" className="text-xs font-semibold text-muted-foreground">Valor recebido (R$)</Label>
-                        <Input
-                          id="valorRecebido"
-                          inputMode="decimal"
-                          placeholder="0,00"
-                          className="safari-input-fix text-base bg-card"
-                          value={form.valorRecebido}
-                          onChange={(e) => {
-                            const val = parseMoeda(e.target.value);
-                            if (val > totalLancamento) {
-                              toast.error("O valor recebido não pode ser maior que o total");
-                              return;
-                            }
-                            setForm({ ...form, valorRecebido: mascaraMoeda(e.target.value) });
-                          }}
-                        />
-                        <p className="text-[11px] text-muted-foreground">
-                          Saldo restante: <span className="font-bold text-primary">{brl(totalLancamento - parseMoeda(form.valorRecebido))}</span>
-                        </p>
-                      </div>
-                    )}
-
-                    {form.situacaoPagamento === "a_prazo" && (
-                      <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
-                        <Label htmlFor="dataPrevista" className="text-xs font-semibold text-muted-foreground">Data prevista para pagamento</Label>
-                        <Input
-                          id="dataPrevista"
-                          type="date"
-                          className="safari-input-fix text-base bg-card"
-                          value={form.dataPrevistaPagamento}
-                          onChange={(e) => setForm({ ...form, dataPrevistaPagamento: e.target.value })}
-                        />
-                      </div>
-                    )}
-                  </div>
                   <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 shadow-inner">
                     <div className="space-y-2">
                       <Label htmlFor="observacoes" className="text-xs font-semibold text-muted-foreground">📝 Observações (opcional)</Label>
