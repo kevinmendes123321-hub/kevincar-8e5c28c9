@@ -83,7 +83,15 @@ const gestaoBase: ItemMenu[] = [
 ];
 
 const WHATSAPP_LINK =
-  "https://wa.me/74991200711?text=Olá,%20preciso%20de%20ajuda%20com%20o%20Gestor%20Pro";
+  "https://wa.me/5574991200711?text=Olá,%20preciso%20de%20ajuda%20com%20o%20Gestor%20Pro";
+
+function abrirWhatsappExterno() {
+  const a = document.createElement("a");
+  a.href = WHATSAPP_LINK;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.click();
+}
 
 export function AppSidebar() {
   const { state, isMobile, setOpenMobile } = useSidebar();
