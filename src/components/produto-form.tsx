@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Box, Info } from "lucide-react";
+import { Loader2, Box, Info, ScanBarcode } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,12 +23,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { categoriasPara, type Produto } from "@/lib/estoque";
+import { CodigoBarrasScanner } from "@/components/codigo-barras-scanner";
+import { categoriasPara, normalizarCodigo, qtdFmt, type Produto } from "@/lib/estoque";
 import { mascaraMoeda, moedaParaCampo, parseMoeda } from "@/lib/utils";
 
 const vazio = {
   nome: "",
   sku: "",
+  codigo_barras: "",
   categoria: "",
   estoque_minimo: "",
   preco_custo: "",
@@ -46,11 +48,25 @@ type Props = {
   produto: Produto | null;
   tipoNegocio?: string | null;
   produtos: Produto[];
+  /** Código lido no scanner quando o produto ainda não existe. */
+  codigoInicial?: string | null;
+  /** Abre a entrada de estoque no produto já existente com aquele código. */
+  onEntradaProduto?: (p: Produto) => void;
 };
 
-export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produtos }: Props) {
+
+export function ProdutoForm({
+  aberto,
+  onOpenChange,
+  produto,
+  tipoNegocio,
+  produtos,
+  codigoInicial,
+  onEntradaProduto,
+}: Props) {
   const qc = useQueryClient();
   const [form, setForm] = useState(vazio);
+  const [scannerAberto, setScannerAberto] = useState(false);
   const categorias = categoriasPara(tipoNegocio);
 
   useEffect(() => {
@@ -60,6 +76,7 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
         ? {
             nome: produto.nome,
             sku: produto.sku ?? "",
+            codigo_barras: produto.codigo_barras ?? "",
             categoria: produto.categoria ?? "",
             estoque_minimo: String(produto.estoque_minimo ?? ""),
             preco_custo: produto.preco_custo ? moedaParaCampo(produto.preco_custo) : "",
@@ -68,9 +85,9 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
             ativo: produto.ativo,
             quantidade: "",
           }
-        : vazio,
+        : { ...vazio, codigo_barras: normalizarCodigo(codigoInicial) },
     );
-  }, [aberto, produto]);
+  }, [aberto, produto, codigoInicial]);
 
   const nomeRepetido =
     form.nome.trim().length > 1 &&
@@ -80,13 +97,25 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
         p.nome.trim().toLowerCase() === form.nome.trim().toLowerCase(),
     );
 
+  const codigoNormalizado = normalizarCodigo(form.codigo_barras);
+  const produtoDuplicado =
+    codigoNormalizado.length > 0
+      ? produtos.find(
+          (p) => p.id !== produto?.id && normalizarCodigo(p.codigo_barras) === codigoNormalizado,
+        ) ?? null
+      : null;
+
   const salvar = useMutation({
     mutationFn: async () => {
       const nome = form.nome.trim();
       if (!nome) throw new Error("Informe o nome do produto");
+      if (produtoDuplicado) {
+        throw new Error(`Este código de barras já pertence a "${produtoDuplicado.nome}".`);
+      }
       const payload = {
         nome,
         sku: form.sku.trim() || null,
+        codigo_barras: codigoNormalizado || null,
         categoria: form.categoria.trim() || null,
         estoque_minimo: num(form.estoque_minimo),
         preco_custo: parseMoeda(form.preco_custo),
@@ -114,11 +143,15 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
       toast.error(
         e.message.includes("produtos_org_sku_idx")
           ? "Já existe um produto com este SKU nesta oficina."
-          : e.message,
+          : e.message.includes("produtos_org_codigo_barras_idx")
+            ? "Já existe um produto com este código de barras nesta oficina."
+            : e.message,
       ),
   });
 
+
   return (
+    <>
     <Dialog open={aberto} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[95vh] w-[95vw] max-w-[95vw] overflow-hidden flex flex-col p-0 sm:max-w-2xl rounded-[18px] border-primary/20 bg-card shadow-2xl">
         <DialogHeader className="p-6 pb-2">
@@ -160,6 +193,58 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
                 </p>
               )}
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-codigo" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
+                Código de barras (opcional)
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="prod-codigo"
+                  value={form.codigo_barras}
+                  autoComplete="off"
+                  className="text-base rounded-xl bg-muted/30 border-primary/10 h-12"
+                  onChange={(e) => setForm((f) => ({ ...f, codigo_barras: e.target.value }))}
+                  placeholder="Digite ou escaneie"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setScannerAberto(true)}
+                  className="h-12 shrink-0 gap-2 rounded-xl border-primary/20 px-4 font-bold"
+                >
+                  <ScanBarcode className="h-5 w-5" /> Scanner
+                </Button>
+              </div>
+              {produtoDuplicado && (
+                <div className="rounded-xl border border-warning/30 bg-warning/5 p-3 space-y-2">
+                  <p className="text-xs font-medium text-foreground">
+                    Este código já é de <strong>{produtoDuplicado.nome}</strong> — estoque{" "}
+                    {qtdFmt(produtoDuplicado.quantidade)}.
+                  </p>
+                  {onEntradaProduto && produtoDuplicado.ativo && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-lg font-bold"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onEntradaProduto(produtoDuplicado);
+                      }}
+                    >
+                      Fazer entrada nesse produto
+                    </Button>
+                  )}
+                  {!produtoDuplicado.ativo && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Esse produto está inativo. Reative-o para movimentar o estoque.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -286,7 +371,7 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
           </Button>
           <Button 
             onClick={() => salvar.mutate()} 
-            disabled={salvar.isPending}
+            disabled={salvar.isPending || Boolean(produtoDuplicado)}
             className="rounded-xl bg-success text-success-foreground hover:bg-success/90 shadow-lg shadow-success/20 font-bold px-8"
           >
             {salvar.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
@@ -295,6 +380,14 @@ export function ProdutoForm({ aberto, onOpenChange, produto, tipoNegocio, produt
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <CodigoBarrasScanner
+      aberto={scannerAberto}
+      onOpenChange={setScannerAberto}
+      onLido={(c) => setForm((f) => ({ ...f, codigo_barras: c }))}
+    />
+    </>
   );
 }
+
 

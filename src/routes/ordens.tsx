@@ -29,7 +29,7 @@ import { ptBR } from "date-fns/locale";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, AlertCircle, Plus, Search, Wallet, Wrench, CalendarDays, Trash2, Loader2, ScanLine, Pencil, X, Printer, MessageCircle, ThumbsUp, ThumbsDown, Link2, Copy, Ban, TrendingUp, TrendingDown, LayoutList, ChevronLeft, ChevronRight, ChevronDown, CreditCard, Calendar as CalendarIcon, Palette, Fuel, Tag, MapPin, User, Camera, Info, ArrowRight, CarFront, Car, Package } from "lucide-react";
+import { CheckCircle2, AlertCircle, Plus, Search, Wallet, Wrench, CalendarDays, Trash2, Loader2, ScanLine, Pencil, X, Printer, MessageCircle, ThumbsUp, ThumbsDown, Link2, Copy, Ban, TrendingUp, TrendingDown, LayoutList, ChevronLeft, ChevronRight, ChevronDown, CreditCard, Calendar as CalendarIcon, Palette, Fuel, Tag, MapPin, User, Camera, Info, ArrowRight, CarFront, Car, Package, ScanBarcode } from "lucide-react";
 import { Sparkline } from "@/components/dashboard/sparkline";
 
 
@@ -57,7 +57,8 @@ import {
 import { MENSAGENS, linkWhatsapp, mensagemOS } from "@/lib/os-mensagens";
 import { enviarEmailOS } from "@/lib/email.functions";
 import { OsAnexos } from "@/components/os-anexos";
-import { useProdutos, qtdFmt } from "@/lib/estoque";
+import { useProdutos, qtdFmt, normalizarCodigo } from "@/lib/estoque";
+import { CodigoBarrasScanner } from "@/components/codigo-barras-scanner";
 import { reconciliarEstoqueOS } from "@/lib/estoque.functions";
 
 import { Button } from "@/components/ui/button";
@@ -323,6 +324,7 @@ function ServicosPage() {
 
   const { data: catalogo = [] } = useServicosCatalogo();
   const { data: produtosEstoque = [] } = useProdutos(true);
+  const [itemScanner, setItemScanner] = useState<string | null>(null);
   const reconciliar = useServerFn(reconciliarEstoqueOS);
   const { contexto, temRecurso, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
@@ -1607,6 +1609,7 @@ function ServicosPage() {
                       <div className="space-y-2">
                         <div className="grid gap-2 sm:grid-cols-2">
                           {temEstoque && (
+                          <div className="flex gap-2">
                           <Select
                             value={item.produto_id ?? "avulso"}
                             onValueChange={(v) =>
@@ -1638,7 +1641,19 @@ function ServicosPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Ler código de barras"
+                            className="h-10 w-10 shrink-0 rounded-xl border-primary/20"
+                            onClick={() => setItemScanner(item.key)}
+                          >
+                            <ScanBarcode className="h-4 w-4" />
+                          </Button>
+                          </div>
                           )}
+
                           <Input
                             inputMode="numeric"
                             aria-label="Quantidade"
@@ -2417,7 +2432,40 @@ function ServicosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CodigoBarrasScanner
+        aberto={itemScanner !== null}
+        onOpenChange={(v) => !v && setItemScanner(null)}
+        onLido={(codigo) => {
+          const key = itemScanner;
+          setItemScanner(null);
+          if (!key) return;
+          const alvo = normalizarCodigo(codigo);
+          const p = produtosEstoque.find(
+            (pr) => normalizarCodigo(pr.codigo_barras) === alvo && alvo.length > 0,
+          );
+          if (!p) {
+            toast.error("Nenhum produto do estoque com este código de barras.");
+            return;
+          }
+          setItens((l) =>
+            l.map((x) =>
+              x.key === key
+                ? {
+                    ...x,
+                    produto_id: p.id,
+                    nome: x.nome.trim() || p.nome,
+                    valor: x.valor || moedaParaCampo(p.preco_venda),
+                    custo: x.custo || moedaParaCampo(p.preco_custo),
+                  }
+                : x,
+            ),
+          );
+          toast.success(`${p.nome} selecionado.`);
+        }}
+      />
     </div>
+
   );
 }
 

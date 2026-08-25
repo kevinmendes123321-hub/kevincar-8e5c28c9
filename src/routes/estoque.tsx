@@ -28,11 +28,15 @@ import {
   Coins,
   ShieldCheck,
   TrendingUp,
+  ScanBarcode,
 } from "lucide-react";
+
 
 import { PageHeader } from "@/components/page-header";
 import { ProdutoForm } from "@/components/produto-form";
+import { EntradaRapidaDialog } from "@/components/entrada-rapida-dialog";
 import { EstoqueMovimentoDialog } from "@/components/estoque-movimento-dialog";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -127,6 +131,8 @@ function EstoquePage() {
   const [soAtivos, setSoAtivos] = useState(true);
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<Produto | null>(null);
+  const [entradaRapida, setEntradaRapida] = useState(false);
+  const [codigoNovo, setCodigoNovo] = useState<string | null>(null);
   const [movimento, setMovimento] = useState<{ produto: Produto; tipo: "entrada" | "ajuste" } | null>(
     null,
   );
@@ -142,6 +148,7 @@ function EstoquePage() {
       return (
         p.nome.toLowerCase().includes(termo) ||
         (p.sku ?? "").toLowerCase().includes(termo) ||
+        (p.codigo_barras ?? "").toLowerCase().includes(termo) ||
         (p.categoria ?? "").toLowerCase().includes(termo)
       );
     });
@@ -175,17 +182,28 @@ function EstoquePage() {
         title="Estoque"
         subtitle="Peças e produtos com saldo, mínimo e baixa automática pelas ordens de serviço"
         actions={
-          <Button
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
-            onClick={() => {
-              setEditando(null);
-              setFormAberto(true);
-            }}
-          >
-            <Plus className="h-4 w-4 mr-1" /> Novo produto
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              className="border-success/30 text-success hover:bg-success/10 font-semibold rounded-lg"
+              onClick={() => setEntradaRapida(true)}
+            >
+              <ScanBarcode className="h-4 w-4 mr-1" /> Entrada
+            </Button>
+            <Button
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
+              onClick={() => {
+                setEditando(null);
+                setCodigoNovo(null);
+                setFormAberto(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-1" /> Novo produto
+            </Button>
+          </div>
         }
       />
+
 
       <div className={`grid gap-4 ${podeFinanceiro ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Card className="border-border bg-card shadow-sm rounded-2xl overflow-hidden">
@@ -234,7 +252,7 @@ function EstoquePage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
               <Input
                 className="pl-9 bg-muted/20 border-border focus-visible:ring-primary h-10 rounded-lg dark:bg-card dark:border-primary/10"
-                placeholder="Buscar por nome, SKU ou categoria"
+                placeholder="Buscar por nome, SKU, código de barras ou categoria"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
               />
@@ -484,11 +502,27 @@ function EstoquePage() {
 
       <ProdutoForm
         aberto={formAberto}
-        onOpenChange={setFormAberto}
+        onOpenChange={(v) => {
+          setFormAberto(v);
+          if (!v) setCodigoNovo(null);
+        }}
         produto={editando}
         tipoNegocio={org?.tipo_negocio ?? null}
         produtos={produtos}
+        codigoInicial={codigoNovo}
+        onEntradaProduto={(p) => setMovimento({ produto: p, tipo: "entrada" })}
       />
+
+      <EntradaRapidaDialog
+        aberto={entradaRapida}
+        onOpenChange={setEntradaRapida}
+        onCadastrarNovo={(codigo) => {
+          setEditando(null);
+          setCodigoNovo(codigo);
+          setFormAberto(true);
+        }}
+      />
+
 
       <EstoqueMovimentoDialog
         produto={movimento?.produto ?? null}
