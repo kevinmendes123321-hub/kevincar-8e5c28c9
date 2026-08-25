@@ -123,3 +123,14 @@ export async function dadosUtmifyDaOrg(org: string) {
     utm: (data?.utm_tracking ?? null) as Record<string, unknown> | null,
   };
 }
+
+/** Grava as UTMs da sessão atual na empresa (usadas na atribuição da venda). */
+export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): Promise<void> {
+  if (!org || !utm || Object.keys(utm).length === 0) return;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("organizations").update({ utm_tracking: utm }).eq("id", org);
+  } catch (e) {
+    console.error("utmify_utm_salvar_falhou", e);
+  }
+}

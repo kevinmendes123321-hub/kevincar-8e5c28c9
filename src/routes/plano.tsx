@@ -28,6 +28,7 @@ import {
   type Periodo,
 } from "@/lib/periodos";
 import { brl, cn, moedaParaCampo } from "@/lib/utils";
+import { lerUtmSalvas } from "@/lib/utmify";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { validarCobranca } from "@/lib/cobranca";
 import { useServerFn } from "@tanstack/react-start";
@@ -132,7 +133,7 @@ function PlanoPage() {
     if (metodo === "pix") {
       setCarregando(planoEmCheckout);
       try {
-        const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix", periodo } });
+        const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix", periodo, utm: lerUtmSalvas() } });
         setPixData(res);
         setEtapaCheckout("pix");
       } catch (err: any) {
@@ -187,7 +188,7 @@ function PlanoPage() {
   async function handleCartaoSubmit(data: CartaoData, plano: Plano) {
     setProcessandoPagamento(true);
     try {
-      const res = await fetchCartao({ data: { plano, periodo, cartao: data } });
+      const res = await fetchCartao({ data: { plano, periodo, cartao: data, utm: lerUtmSalvas() } });
       if (res.aprovado) {
         setCartaoAprovado(true);
         toast.success("Assinatura realizada com sucesso!");

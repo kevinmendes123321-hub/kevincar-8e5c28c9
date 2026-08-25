@@ -28,6 +28,7 @@ import {
 import { PLANO_LABEL, type Plano } from "@/lib/planos";
 import { PLANOS_VENDA } from "@/lib/vendas";
 import { brl } from "@/lib/utils";
+import { lerUtmSalvas } from "@/lib/utmify";
 
 type Forma = "pix" | "cartao";
 
@@ -103,7 +104,7 @@ function CheckoutPage() {
     setCarregando(true);
     setErro(null);
     try {
-      const r = await gerarPix({ data: { plano, forma: "pix" } });
+      const r = await gerarPix({ data: { plano, forma: "pix", utm: lerUtmSalvas() } });
       setPix(r as Pix);
       if ((r as Pix).pago) setConfirmado(true);
     } catch (e) {
@@ -165,7 +166,7 @@ function CheckoutPage() {
     setCarregando(true);
     setErro(null);
     try {
-      const { url } = await checkoutCartao({ data: { plano, forma: "cartao" } });
+      const { url } = await checkoutCartao({ data: { plano, forma: "cartao", utm: lerUtmSalvas() } });
       window.location.href = url;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Não foi possível abrir o pagamento.";
