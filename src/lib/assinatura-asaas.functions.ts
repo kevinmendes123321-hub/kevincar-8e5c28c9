@@ -152,7 +152,10 @@ async function registrarPedidoUtmify(entrada: {
       utm: entrada.utm ?? cliente.utm,
 
       pagoEm: entrada.status === "paid" ? new Date() : null,
+      org: entrada.org,
+      origem: "checkout",
     });
+
     console.log("[utmify] pedido do checkout finalizado", { orderId: entrada.orderId });
   } catch (e) {
     console.error("[utmify] pedido do checkout falhou", {
