@@ -131,8 +131,13 @@ function Dashboard() {
   const { temRecurso, contexto, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
 
+  useRealtimeLancamentos();
+
   const { data: lancamentos = [], isLoading: carregandoLancamentos } = useQuery({
     queryKey: ["lancamentos", podeFinanceiro],
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
@@ -144,6 +149,9 @@ function Dashboard() {
 
   const { data: itensFin = [], isLoading: carregandoItens } = useQuery({
     enabled: podeFinanceiro,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryKey: ["lancamento-itens-todos"],
     queryFn: async () => {
       const { data, error } = await supabase
