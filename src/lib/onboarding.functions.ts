@@ -156,6 +156,24 @@ export const registrarOficina = createServerFn({ method: "POST" })
         admin_email: data.email,
       });
 
+      try {
+        const { emailBoasVindas } = await import("@/lib/email/templates");
+        const { enviarEmail } = await import("@/lib/email/resend.server");
+        const conteudo = emailBoasVindas({
+          nome: data.nome,
+          empresa: data.empresa,
+          diasTeste: DIAS_TESTE,
+        });
+        await enviarEmail({
+          para: data.email,
+          assunto: conteudo.assunto,
+          html: conteudo.html,
+          texto: conteudo.texto,
+        });
+      } catch (e) {
+        console.error("[email] boas-vindas não enviado:", e);
+      }
+
       return { ok: true as const, organization_id: org.id, teste_fim: testeFim };
     } catch (e) {
       await supabaseAdmin.auth.admin.deleteUser(userId);
