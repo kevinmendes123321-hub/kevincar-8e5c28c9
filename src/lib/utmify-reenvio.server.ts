@@ -33,7 +33,17 @@ export async function reenviarCobrancaUtmify(cobrancaId: string): Promise<{
   let org: string | null = null;
   const ref = cobranca.externalReference ?? "";
   const possivelOrg = ref.split(":")[0] ?? "";
-  if (/^[0-9a-f-]{36}$/i.test(possivelOrg)) org = possivelOrg;
+  if (/^[0-9a-f-]{36}$/i.test(possivelOrg)) {
+    // Só aceita a referência quando a empresa realmente existe neste banco
+    // (cobranças antigas apontam para empresas do banco anterior).
+    const { data } = await supabaseAdmin
+      .from("organizations")
+      .select("id")
+      .eq("id", possivelOrg)
+      .maybeSingle();
+    if (data?.id) org = data.id;
+  }
+
 
   let plano = "premium";
   let periodo = "mensal";
