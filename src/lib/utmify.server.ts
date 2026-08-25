@@ -224,7 +224,11 @@ export async function dadosUtmifyDaOrg(org: string) {
 
 /** Grava as UTMs da sessão atual na empresa (usadas na atribuição da venda). */
 export async function salvarUtmDaOrg(org: string, utm: Record<string, string>): Promise<void> {
-  if (!org || !utm || Object.keys(utm).length === 0) return;
+  if (!org || !utm || Object.keys(utm).length === 0) {
+    console.warn("[utmify] nada para gravar em utm_tracking", { org, chaves: Object.keys(utm ?? {}) });
+    return;
+  }
+
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Mescla com o que já estava gravado para não perder UTMs anteriores.
