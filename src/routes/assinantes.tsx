@@ -144,26 +144,45 @@ type Assinante = {
   } | null;
 };
 
-/** Em teste válido o plano efetivo é Premium, mesmo que o plano gravado seja outro. */
+/** Em teste válido o plano efetivo é Premium; teste vencido não vale plano nenhum. */
+function testeValidoDe(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  return Boolean(
+    a && a.status === "teste" && a.teste_fim && new Date(`${a.teste_fim}T23:59:59`) >= new Date(),
+  );
+}
+
+function testeExpiradoDe(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  return Boolean(a && a.status === "teste" && !testeValidoDe(a));
+}
+
+/** Teste vencido é exibido como "Vencida" até a rotina automática regularizar o registro. */
+function statusEfetivo(a: { status: StatusAssinatura; teste_fim: string | null } | null) {
+  if (!a) return null;
+  return testeExpiradoDe(a) ? ("vencida" as StatusAssinatura) : a.status;
+}
+
 function rotuloPlano(a: Assinante["assinatura"]) {
   if (!a) return "—";
-  const testeValido =
-    a.status === "teste" && Boolean(a.teste_fim) && new Date(`${a.teste_fim}T23:59:59`) >= new Date();
-  return testeValido ? "Teste Premium" : planoLabel[a.plano];
+  if (testeExpiradoDe(a)) return "Sem plano";
+  return testeValidoDe(a) ? "Teste Premium" : planoLabel[a.plano];
 }
 
 function PlanoBadge({ assinatura }: { assinatura: Assinante["assinatura"] }) {
   if (!assinatura) return <span>—</span>;
   const plano = assinatura.plano;
-  const testeValido =
-    assinatura.status === "teste" &&
-    Boolean(assinatura.teste_fim) &&
-    new Date(`${assinatura.teste_fim}T23:59:59`) >= new Date();
+  const testeValido = testeValidoDe(assinatura);
+  const expirado = testeExpiradoDe(assinatura);
 
-
-  const Icon = testeValido || plano === "premium" ? Crown : plano === "profissional" ? Briefcase : Award;
-  const cor =
-    testeValido || plano === "premium"
+  const Icon = expirado
+    ? ShieldAlert
+    : testeValido || plano === "premium"
+      ? Crown
+      : plano === "profissional"
+        ? Briefcase
+        : Award;
+  const cor = expirado
+    ? "border-muted-foreground/30 dark:border-muted-foreground/50 bg-muted/5 dark:bg-muted/10 text-muted-foreground"
+    : testeValido || plano === "premium"
       ? "border-amber-500/50 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-500 border-amber-300 dark:border-amber-500/50"
       : "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 border-emerald-300 dark:border-emerald-500/50";
 
@@ -174,6 +193,7 @@ function PlanoBadge({ assinatura }: { assinatura: Assinante["assinatura"] }) {
     </Badge>
   );
 }
+
 
 function StatusBadge({ status }: { status: StatusAssinatura | null }) {
   if (!status) return <span className="text-xs text-muted-foreground">—</span>;
@@ -573,7 +593,7 @@ function Painel() {
                             <PlanoBadge assinatura={o.assinatura} />
                           </TableCell>
                           <TableCell>
-                            <StatusBadge status={o.assinatura?.status ?? null} />
+                            <StatusBadge status={statusEfetivo(o.assinatura)} />
                           </TableCell>
                           <TableCell className="text-right font-medium text-slate-900 dark:text-white">
                             {moeda(Number(o.assinatura?.valor_mensal ?? 0))}
@@ -674,7 +694,7 @@ function Painel() {
                             </p>
                           </div>
                         </div>
-                        <StatusBadge status={o.assinatura?.status ?? null} />
+                        <StatusBadge status={statusEfetivo(o.assinatura)} />
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-y-2 gap-x-4 text-[11px] text-muted-foreground">
                         <div className="flex flex-col">
@@ -870,7 +890,7 @@ function DetalheAssinante({
         </div>
         <div className="space-y-1.5">
           <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold dark:text-muted-foreground">Status da Conta</p>
-          <StatusBadge status={sub.status ?? null} />
+          <StatusBadge status={statusEfetivo(sub)} />
         </div>
         <div className="space-y-1.5">
           <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold dark:text-muted-foreground">Início</p>
