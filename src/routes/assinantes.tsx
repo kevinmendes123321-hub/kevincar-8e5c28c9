@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -196,7 +196,16 @@ function StatusBadge({ status }: { status: StatusAssinatura | null }) {
 }
 
 function AssinantesPage() {
-  const { isSuperAdmin, isLoading: carregandoAcesso } = useAcesso();
+  const { isSuperAdmin, isLoading: carregandoAcesso, falhou } = useAcesso();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (carregandoAcesso || falhou) return;
+    if (!isSuperAdmin) {
+      toast.error("Área exclusiva do administrador geral.");
+      void navigate({ to: "/", replace: true });
+    }
+  }, [carregandoAcesso, falhou, isSuperAdmin, navigate]);
 
   if (carregandoAcesso) {
     return (
@@ -212,7 +221,7 @@ function AssinantesPage() {
         <ShieldAlert className="h-10 w-10 text-destructive" />
         <h1 className="text-xl font-bold">Acesso restrito</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Esta área é exclusiva do administrador geral do sistema.
+          Esta área é exclusiva do administrador geral do sistema. Redirecionando…
         </p>
       </div>
     );
