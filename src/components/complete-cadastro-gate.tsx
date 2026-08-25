@@ -57,8 +57,10 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
       return;
     }
 
-    void carregar({}).then(r => setForm(r.dados));
-  }, [contexto, isLoading, carregar]);
+    void carregar({})
+      .then((r) => setForm(r.dados))
+      .catch(() => setPronto(true));
+  }, [contexto, isLoading, falhou, carregar]);
 
   async function handleSalvar(e: React.FormEvent) {
     e.preventDefault();
