@@ -11,18 +11,32 @@ import {
 } from "@/lib/cobranca";
 import type { Plano } from "@/lib/planos";
 import { normalizarPeriodo, type Periodo } from "@/lib/periodos";
+import { CHAVES_UTM } from "@/lib/utmify";
 
 type Ctx = { supabase: any; userId: string; claims: Record<string, unknown> };
 
 export type FormaPagamento = "cartao" | "pix";
 const FORMAS: FormaPagamento[] = ["cartao", "pix"];
 
+/** UTMs vindas do navegador (somente as chaves conhecidas, tamanho limitado). */
+function parseUtm(valor: unknown): Record<string, string> | null {
+  if (!valor || typeof valor !== "object") return null;
+  const bruto = valor as Record<string, unknown>;
+  const saida: Record<string, string> = {};
+  for (const k of CHAVES_UTM) {
+    const v = bruto[k];
+    if (typeof v === "string" && v.trim()) saida[k] = v.trim().slice(0, 200);
+  }
+  return Object.keys(saida).length ? saida : null;
+}
+
 function parsePlano(entrada: unknown): {
   plano: Plano;
   forma: FormaPagamento;
   periodo: Periodo;
+  utm: Record<string, string> | null;
 } {
-  const e = entrada as { plano?: unknown; forma?: unknown; periodo?: unknown } | null;
+  const e = entrada as { plano?: unknown; forma?: unknown; periodo?: unknown; utm?: unknown } | null;
   const plano = e?.plano;
   if (typeof plano !== "string" || !(PLANOS_VALIDOS as string[]).includes(plano)) {
     throw new Error("Plano inválido.");
@@ -30,7 +44,12 @@ function parsePlano(entrada: unknown): {
   const forma = typeof e?.forma === "string" && (FORMAS as string[]).includes(e.forma)
     ? (e.forma as FormaPagamento)
     : "cartao";
-  return { plano: plano as Plano, forma, periodo: normalizarPeriodo(e?.periodo) };
+  return {
+    plano: plano as Plano,
+    forma,
+    periodo: normalizarPeriodo(e?.periodo),
+    utm: parseUtm(e?.utm),
+  };
 }
 
 /**
@@ -86,9 +105,14 @@ async function registrarPedidoUtmify(entrada: {
   paymentMethod: string;
   valor: number;
   status: "waiting_payment" | "paid";
+  utm?: Record<string, string> | null;
 }) {
   try {
-    const { enviarPedidoUtmify, dadosUtmifyDaOrg } = await import("@/lib/utmify.server");
+    const { enviarPedidoUtmify, dadosUtmifyDaOrg, salvarUtmDaOrg } = await import(
+      "@/lib/utmify.server"
+    );
+    // UTMs da sessão atual têm prioridade e ficam gravadas na empresa.
+    if (entrada.utm) await salvarUtmDaOrg(entrada.org, entrada.utm);
     const cliente = await dadosUtmifyDaOrg(entrada.org);
     await enviarPedidoUtmify({
       orderId: entrada.orderId,
@@ -100,7 +124,7 @@ async function registrarPedidoUtmify(entrada: {
         nome: `Gestor Pro ${entrada.plano} (${entrada.periodo})`,
       },
       cliente,
-      utm: cliente.utm,
+      utm: entrada.utm ?? cliente.utm,
       pagoEm: entrada.status === "paid" ? new Date() : null,
     });
   } catch (e) {
@@ -248,6 +272,7 @@ export const prepararPagamentoPix = createServerFn({ method: "POST" })
       paymentMethod: "pix",
       valor: pix.valor,
       status: pix.pago ? "paid" : "waiting_payment",
+      utm: data.utm,
     });
 
     return {
@@ -443,6 +468,7 @@ export const salvarDadosCobranca = createServerFn({ method: "POST" })
 function parseCheckoutCartao(entrada: unknown): {
   plano: Plano;
   periodo: Periodo;
+  utm: Record<string, string> | null;
   cartao: {
     holderName: string;
     number: string;
@@ -461,6 +487,7 @@ function parseCheckoutCartao(entrada: unknown): {
   const e = entrada as {
     plano?: unknown;
     periodo?: unknown;
+    utm?: unknown;
     cartao?: Record<string, unknown>;
   } | null;
   const plano = e?.plano;
@@ -475,6 +502,7 @@ function parseCheckoutCartao(entrada: unknown): {
   return {
     plano: plano as Plano,
     periodo: normalizarPeriodo(e?.periodo),
+    utm: parseUtm(e?.utm),
     cartao: {
       holderName: texto(c["holderName"]),
       number: digitos(c["number"]),
@@ -547,6 +575,7 @@ export const confirmarPagamentoCartao = createServerFn({ method: "POST" })
       paymentMethod: "credit_card",
       valor: valorDoPlano(data.plano, data.periodo),
       status: aprovadoCartao ? "paid" : "waiting_payment",
+      utm: data.utm,
     });
 
     return {
