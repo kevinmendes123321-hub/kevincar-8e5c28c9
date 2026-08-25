@@ -101,8 +101,16 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
       "[utmify] ENVIO CANCELADO: UTMIFY_API_TOKEN ausente ou vazio no ambiente do servidor.",
       { orderId: pedido.orderId },
     );
+    await registrarEnvio({
+      pedido,
+      httpStatus: null,
+      resposta: null,
+      erro: "token_ausente",
+      payload: null,
+    });
     return;
   }
+
 
   const criadoEm = pedido.criadoEm ?? new Date();
   const total = centavos(pedido.valor);
