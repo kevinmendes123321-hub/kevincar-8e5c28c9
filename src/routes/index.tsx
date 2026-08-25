@@ -199,7 +199,9 @@ function Dashboard() {
       return { start: startOfDay(inicio), end: endOfDay(fim) };
     }
     if (mostrarTudo) return undefined;
-    return { start: startOfMonth(hoje), end: endOfDay(hoje) };
+    // Mês corrente inteiro: lançamentos de hoje e com data futura dentro do mês
+    // também entram nos indicadores.
+    return { start: startOfMonth(hoje), end: endOfMonth(hoje) };
   }, [inicio, fim, mostrarTudo, hoje]);
 
 
