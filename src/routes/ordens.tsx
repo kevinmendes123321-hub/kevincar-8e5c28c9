@@ -1,4 +1,4 @@
-import { dataHojeSP, invalidarLancamentos } from "@/lib/dashboard-cache";
+import { getHojeLocal, invalidarLancamentos } from "@/lib/dashboard-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -229,7 +229,7 @@ const SITUACOES_PAGAMENTO = [
 ];
 
 const formVazio = {
-  data: dataHojeSP(),
+  data: getHojeLocal(),
   veiculo: "",
   placa: "",
   marca: "",
@@ -305,7 +305,7 @@ function ServicosPage() {
   const [lendoPlaca, setLendoPlaca] = useState(false);
   const inputFoto = useRef<HTMLInputElement>(null);
   const lerPlacaFn = useServerFn(lerPlaca);
-  const [form, setForm] = useState(() => ({ ...formVazio, data: dataHojeSP() }));
+  const [form, setForm] = useState(() => ({ ...formVazio, data: getHojeLocal() }));
   const [veiculoId, setVeiculoId] = useState<string | null>(null);
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [clienteDialogAberto, setClienteDialogAberto] = useState(false);
@@ -366,7 +366,7 @@ function ServicosPage() {
   );
 
   function abrirNovo() {
-    setForm({ ...formVazio, data: dataHojeSP() });
+    setForm({ ...formVazio, data: getHojeLocal() });
     setItens([]);
     setVeiculoId(null);
     setClienteId(null);
@@ -660,8 +660,10 @@ function ServicosPage() {
       const pagoBoolean = situacao === "pago" || situacao === "cortesia" || situacao === "garantia";
       const vRecebido = situacao === "pago_parcialmente" ? parseMoeda(form.valorRecebido) : (situacao === "pago" ? totalLancamento : 0);
 
+      const dataLancamento = form.data || getHojeLocal();
       const payload: any = {
-        data: form.data,
+        // A coluna é DATE: envie somente yyyy-MM-dd, nunca Date/toISOString().
+        data: dataLancamento,
         descricao,
         veiculo: form.veiculo.trim() || form.modelo.trim() || null,
         placa: placa || null,
@@ -722,7 +724,7 @@ function ServicosPage() {
       setAberto(false);
       setEditandoId(null);
       setEtapa(1);
-      setForm({ ...formVazio, data: dataHojeSP() });
+      setForm({ ...formVazio, data: getHojeLocal() });
       setItens([]);
       invalidarLancamentos(queryClient);
       queryClient.invalidateQueries({ queryKey: ["veiculos"] });
