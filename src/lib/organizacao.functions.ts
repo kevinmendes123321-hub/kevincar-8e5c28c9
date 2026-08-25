@@ -50,15 +50,22 @@ export const atualizarDadosOficina = createServerFn({ method: "POST" })
     const { data: orgId, error: errOrg } = await ctx.supabase.rpc("current_org_id");
     if (errOrg || !orgId) throw new Error("Oficina não encontrada.");
 
+    const patch: Record<string, unknown> = {
+      nome: data.nome,
+      responsavel: data.responsavel,
+      email: data.email,
+      telefone: data.telefone,
+    };
+    if (data.segmento) {
+      patch['tipo_negocio'] = data.segmento;
+      patch['tipo_negocio_outro'] = data.segmento_outro;
+    }
+
     const { error } = await ctx.supabase
       .from("organizations")
-      .update({
-        nome: data.nome,
-        responsavel: data.responsavel,
-        email: data.email,
-        telefone: data.telefone,
-      })
+      .update(patch)
       .eq("id", orgId);
+
 
     if (error) {
       console.error("[organizacao] falha ao atualizar dados da oficina", {
