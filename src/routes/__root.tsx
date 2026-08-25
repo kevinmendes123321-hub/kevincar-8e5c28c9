@@ -94,6 +94,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Gestor Pro" },
       { name: "theme-color", content: "#0B0B0B" },
+      {
+        name: "google-site-verification",
+        content: "ZSGpDh9IXNtjwl6uJ7kpoa1W6m5AIDiLPty8nm6ZUBw",
+      },
 
       { title: "Gestor Pro | Gestão de serviços" },
       {
