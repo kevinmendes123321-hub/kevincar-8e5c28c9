@@ -53,6 +53,7 @@ import {
   
 } from "@/lib/os-status";
 import { MENSAGENS, linkWhatsapp, mensagemOS } from "@/lib/os-mensagens";
+import { enviarEmailOS } from "@/lib/email.functions";
 import { OsAnexos } from "@/components/os-anexos";
 import { useProdutos, qtdFmt } from "@/lib/estoque";
 import { reconciliarEstoqueOS } from "@/lib/estoque.functions";
@@ -894,6 +895,29 @@ function ServicosPage() {
         }, data?.template);
         window.open(linkWhatsapp(cliente?.telefone ?? null, texto), "_blank");
       });
+  }
+
+  async function enviarEmailCliente(item: Item, tipo: "criada" | "concluida") {
+    if (!item.dbId) return;
+    const row = lancamentos.find((l) => l.id === item.dbId);
+    const cliente = row?.cliente_id ? dadosCliente.get(row.cliente_id) : null;
+    if (!cliente?.email) {
+      toast.error("Este cliente não tem e-mail cadastrado.");
+      return;
+    }
+    try {
+      const r = await enviarEmailOS({
+        data: {
+          lancamento_id: item.dbId,
+          tipo,
+          base_url: typeof window === "undefined" ? undefined : window.location.origin,
+        },
+      });
+      if (r.enviado) toast.success(`E-mail enviado para ${cliente.email}`);
+      else toast.error("Não foi possível enviar o e-mail agora.");
+    } catch {
+      toast.error("Não foi possível enviar o e-mail agora.");
+    }
   }
 
 
@@ -2246,6 +2270,13 @@ function ServicosPage() {
                                           {m.label}
                                         </DropdownMenuItem>
                                       ))}
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem onClick={() => void enviarEmailCliente(item, "criada")}>
+                                        E-mail: serviço registrado
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem onClick={() => void enviarEmailCliente(item, "concluida")}>
+                                        E-mail: serviço concluído
+                                      </DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
 
