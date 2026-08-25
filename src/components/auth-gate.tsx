@@ -106,14 +106,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
 import { CompleteCadastroGate } from "./complete-cadastro-gate";
 
 function AssinaturaGate({ children }: { children: ReactNode }) {
-  const { contexto, isLoading } = useAcesso();
+  const { contexto, isLoading, isSuperAdmin, papel } = useAcesso();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
+  // Erro ao carregar o contexto nunca vira bloqueio: sem contexto confiável o
+  // app segue e a própria tela mostra o estado de erro.
   if (isLoading || !contexto) return <>{children}</>;
-  // A página "Meu plano" continua acessível mesmo bloqueado: é onde o cliente
-  // contrata a assinatura para voltar a usar o sistema.
-  if (contexto.bloqueado && pathname !== "/plano") {
-    return <BloqueioScreen motivo={contexto.motivo_bloqueio} />;
+  // Super admin nunca depende de teste ou assinatura de uma oficina.
+  if (isSuperAdmin) return <>{children}</>;
+
+  // O proprietário bloqueado precisa continuar chegando em "Meu plano" e no
+  // checkout — são as telas necessárias para pagar e reativar.
+  const rotasLiberadas = pathname === "/plano" || pathname.startsWith("/plano/");
+  if (contexto.bloqueado && !rotasLiberadas) {
+    return (
+      <BloqueioScreen motivo={contexto.motivo_bloqueio} podeContratar={papel === "owner"} />
+    );
   }
 
   const emTeste = Boolean(contexto.em_teste) && contexto.dias_teste !== null && contexto.dias_teste !== undefined;
