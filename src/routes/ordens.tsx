@@ -1607,6 +1607,7 @@ function ServicosPage() {
                       <div className="space-y-2">
                         <div className="grid gap-2 sm:grid-cols-2">
                           {temEstoque && (
+                          <div className="flex gap-2">
                           <Select
                             value={item.produto_id ?? "avulso"}
                             onValueChange={(v) =>
@@ -1638,7 +1639,19 @@ function ServicosPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Ler código de barras"
+                            className="h-10 w-10 shrink-0 rounded-xl border-primary/20"
+                            onClick={() => setItemScanner(item.key)}
+                          >
+                            <ScanBarcode className="h-4 w-4" />
+                          </Button>
+                          </div>
                           )}
+
                           <Input
                             inputMode="numeric"
                             aria-label="Quantidade"
