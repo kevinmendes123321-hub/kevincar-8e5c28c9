@@ -1,0 +1,1 @@
+ALTER VIEW public.produtos_operacional SET (security_invoker = on);
