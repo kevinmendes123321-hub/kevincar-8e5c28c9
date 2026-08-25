@@ -377,6 +377,23 @@ function ServicosPage() {
     setAberto(true);
   }
 
+  const navigate = useNavigate();
+
+  /** Abertura direta do modal vinda do Dashboard: /ordens?novo=1 */
+  useEffect(() => {
+    if (search.novo) {
+      abrirNovo();
+      void navigate({
+        to: "/ordens",
+        search: (prev: Record<string, unknown>) => ({ ...prev, novo: undefined }),
+        replace: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.novo]);
+
+
+
 
   async function abrirEdicao(l: LancamentoRow) {
     setForm({
