@@ -422,7 +422,10 @@ async function pagamentoConfirmado(
     await db.from("subscriptions").insert({ organization_id: org, ...patch } as any as never);
   }
 
-  await utmifyPedido(org, cobrancaId, plano, periodoPago, esperado, metodo, "paid", new Date(`${pagoEm}T12:00:00Z`));
+  // No cartão o pedido foi criado na Utmify com o id da assinatura; no Pix,
+  // com o id da cobrança. Mantemos o mesmo id para atualizar (e não duplicar).
+  const pedidoUtmifyId = metodo === "CREDIT_CARD" && assinaturaId ? assinaturaId : cobrancaId;
+  await utmifyPedido(org, pedidoUtmifyId, plano, periodoPago, esperado, metodo, "paid", new Date(`${pagoEm}T12:00:00Z`));
 
   await historico(db, {
     organization_id: org,
