@@ -62,6 +62,7 @@ import {
   type ItemFinanceiro,
 } from "@/lib/financeiro";
 import { useAcesso } from "@/hooks/use-acesso";
+import { useRealtimeLancamentos } from "@/hooks/use-realtime-lancamentos";
 import { completarOS, origemOS } from "@/lib/os-consulta";
 import { Sparkline } from "@/components/dashboard/sparkline";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -130,8 +131,13 @@ function Dashboard() {
   const { temRecurso, contexto, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
 
+  useRealtimeLancamentos();
+
   const { data: lancamentos = [], isLoading: carregandoLancamentos } = useQuery({
     queryKey: ["lancamentos", podeFinanceiro],
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
@@ -143,6 +149,9 @@ function Dashboard() {
 
   const { data: itensFin = [], isLoading: carregandoItens } = useQuery({
     enabled: podeFinanceiro,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryKey: ["lancamento-itens-todos"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -190,7 +199,9 @@ function Dashboard() {
       return { start: startOfDay(inicio), end: endOfDay(fim) };
     }
     if (mostrarTudo) return undefined;
-    return { start: startOfMonth(hoje), end: endOfDay(hoje) };
+    // Mês corrente inteiro: lançamentos de hoje e com data futura dentro do mês
+    // também entram nos indicadores.
+    return { start: startOfMonth(hoje), end: endOfMonth(hoje) };
   }, [inicio, fim, mostrarTudo, hoje]);
 
 

@@ -723,8 +723,16 @@ function ServicosPage() {
       setEtapa(1);
       setForm({ ...formVazio, data: new Date().toISOString().slice(0, 10) });
       setItens([]);
-      queryClient.invalidateQueries({ queryKey: ["lancamentos"] });
-      queryClient.invalidateQueries({ queryKey: ["veiculos"] });
+      for (const key of [
+        ["lancamentos"],
+        ["lancamento-itens-todos"],
+        ["veiculos"],
+        ["dashboard"],
+        ["metrics"],
+        ["relatorios"],
+      ]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
