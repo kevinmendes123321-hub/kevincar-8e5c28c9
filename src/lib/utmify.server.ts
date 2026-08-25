@@ -22,7 +22,10 @@ export type PedidoUtmify = {
     email: string | null;
     telefone?: string | null;
     documento?: string | null;
+    /** A Utmify recusa o pedido quando customer.ip vem nulo. */
+    ip?: string | null;
   };
+
   utm?: Record<string, unknown> | null;
   criadoEm?: Date;
   pagoEm?: Date | null;
