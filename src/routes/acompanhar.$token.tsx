@@ -179,11 +179,16 @@ function AcompanharOS() {
         <section className="space-y-2">
           <h2 className="text-sm font-semibold">Fotos do serviço</h2>
           <div className="grid grid-cols-2 gap-2">
-            {data.fotos.map((f) => (
+            {data.fotos.map((f, i) => (
               <figure key={f.id}>
                 <img
                   src={f.url}
-                  alt={f.legenda ?? "Foto do serviço"}
+                  alt={
+                    f.legenda ??
+                    `Registro fotográfico ${i + 1} do serviço ${numero} ${
+                      data.item ?? ""
+                    } ${data.placa ?? ""}`.trim()
+                  }
                   loading="lazy"
                   className="h-32 w-full rounded-xl object-cover"
                 />
