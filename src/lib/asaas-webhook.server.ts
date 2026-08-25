@@ -341,7 +341,10 @@ async function utmifyPedido(
       cliente,
       utm: cliente.utm,
       pagoEm: status === "paid" ? quando : null,
+      org,
+      origem: "webhook",
     });
+
     console.log("[utmify] webhook finalizado", { orderId: cobrancaId, status });
   } catch (e) {
     console.error("[utmify] webhook falhou", {
