@@ -95,7 +95,7 @@ export async function enviarPedidoUtmify(pedido: PedidoUtmify): Promise<void> {
       phone: pedido.cliente.telefone ?? null,
       document: pedido.cliente.documento ?? null,
       country: "BR",
-      ip: null,
+      ip: pedido.cliente.ip || "0.0.0.0",
     },
     products: [
       {
