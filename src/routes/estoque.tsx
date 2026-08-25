@@ -148,6 +148,7 @@ function EstoquePage() {
       return (
         p.nome.toLowerCase().includes(termo) ||
         (p.sku ?? "").toLowerCase().includes(termo) ||
+        (p.codigo_barras ?? "").toLowerCase().includes(termo) ||
         (p.categoria ?? "").toLowerCase().includes(termo)
       );
     });
