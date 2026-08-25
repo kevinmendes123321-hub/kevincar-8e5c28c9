@@ -142,7 +142,13 @@ function AssinaturaGate({ children }: { children: ReactNode }) {
 }
 
 
-function BloqueioScreen({ motivo }: { motivo?: string | null }) {
+function BloqueioScreen({
+  motivo,
+  podeContratar = true,
+}: {
+  motivo?: string | null;
+  podeContratar?: boolean;
+}) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sidebar px-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-lg">
@@ -151,13 +157,16 @@ function BloqueioScreen({ motivo }: { motivo?: string | null }) {
           {motivo ?? "Seu teste terminou"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora
-          mesmo.
+          {podeContratar
+            ? "Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora mesmo."
+            : "Seus dados continuam guardados. Peça ao proprietário da empresa para reativar a assinatura."}
         </p>
         <div className="mt-6 space-y-2">
-          <Button asChild className="w-full">
-            <Link to="/plano">Ver planos e assinar</Link>
-          </Button>
+          {podeContratar && (
+            <Button asChild className="w-full">
+              <Link to="/plano">Ver planos e assinar</Link>
+            </Button>
+          )}
           <Button asChild variant="outline" className="w-full">
             <a
               href={linkSuporte(`Quero ativar minha assinatura ${MARCA.nome}.`)}
