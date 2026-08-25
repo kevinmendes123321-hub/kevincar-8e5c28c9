@@ -32,6 +32,7 @@ import {
 import { digitos, formatarCep, UFS, validarCobranca } from "@/lib/cobranca";
 import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { mascararTelefone } from "@/lib/telefone";
+import { SEGMENTOS } from "@/lib/onboarding.server";
 
 
 export const Route = createFileRoute("/configuracoes")({
@@ -181,6 +182,8 @@ function DadosOficinaCard() {
     responsavel: "",
     telefone: "",
     email: "",
+    segmento: "",
+    segmento_outro: "",
   });
   const [salvando, setSalvando] = useState(false);
 
@@ -191,9 +194,12 @@ function DadosOficinaCard() {
         responsavel: contexto?.organizacao_responsavel ?? "",
         telefone: mascararTelefone(contexto?.organizacao_telefone),
         email: contexto?.organizacao_email ?? "",
+        segmento: (org as any)?.tipo_negocio ?? "",
+        segmento_outro: (org as any)?.tipo_negocio_outro ?? "",
       });
     }
   }, [org, contexto]);
+
 
   const set = (campo: keyof typeof form, valor: string) =>
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -208,7 +214,10 @@ function DadosOficinaCard() {
             responsavel: form.responsavel,
             telefone: form.telefone,
             email: form.email,
+            segmento: form.segmento,
+            segmento_outro: form.segmento_outro,
           },
+
         },
       });
       queryClient.invalidateQueries({ queryKey: ["organizacao-atual"] });
@@ -288,7 +297,46 @@ function DadosOficinaCard() {
               disabled={!pode("configuracoes.editar")}
             />
           </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Tipo de negócio</Label>
+            <Select
+              value={form.segmento}
+              onValueChange={(v) => set("segmento", v)}
+              disabled={!pode("configuracoes.editar")}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o segmento" />
+              </SelectTrigger>
+              <SelectContent>
+                {SEGMENTOS.map((s) => (
+                  <SelectItem key={s.value} value={s.value}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {form.segmento === "outro" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider">Descreva o segmento</Label>
+              <Input
+                value={form.segmento_outro}
+                onChange={(e) => set("segmento_outro", e.target.value)}
+                placeholder="Ex: Assistência técnica"
+                disabled={!pode("configuracoes.editar")}
+              />
+            </div>
+          )}
         </div>
+
+        {!pode("configuracoes.editar") && (
+          <p className="text-xs text-muted-foreground">
+            Somente o proprietário ou gerente da sua empresa pode alterar estes dados.
+          </p>
+        )}
+
 
         {pode("configuracoes.editar") && (
           <div className="pt-2 flex justify-end">
