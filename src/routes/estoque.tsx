@@ -501,11 +501,27 @@ function EstoquePage() {
 
       <ProdutoForm
         aberto={formAberto}
-        onOpenChange={setFormAberto}
+        onOpenChange={(v) => {
+          setFormAberto(v);
+          if (!v) setCodigoNovo(null);
+        }}
         produto={editando}
         tipoNegocio={org?.tipo_negocio ?? null}
         produtos={produtos}
+        codigoInicial={codigoNovo}
+        onEntradaProduto={(p) => setMovimento({ produto: p, tipo: "entrada" })}
       />
+
+      <EntradaRapidaDialog
+        aberto={entradaRapida}
+        onOpenChange={setEntradaRapida}
+        onCadastrarNovo={(codigo) => {
+          setEditando(null);
+          setCodigoNovo(codigo);
+          setFormAberto(true);
+        }}
+      />
+
 
       <EstoqueMovimentoDialog
         produto={movimento?.produto ?? null}
