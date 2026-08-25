@@ -195,7 +195,11 @@ function Dashboard() {
   const inicio = search["inicio"] ? parseISODate(search["inicio"]) : null;
   const fim = search["fim"] ? parseISODate(search["fim"]) : null;
 
-  const hoje = useMemo(() => new Date(), []);
+  // Data de referência no fuso oficial (America/Sao_Paulo), para que lançamentos
+  // salvos após as 21h continuem contando como "hoje".
+  const hojeISO = dataHojeSP();
+  const hoje = useMemo(() => parse(hojeISO, "yyyy-MM-dd", new Date()), [hojeISO]);
+
   const mostrarTudo = search["tudo"] === "1";
 
   const range = useMemo(() => {
