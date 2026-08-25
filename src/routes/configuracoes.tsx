@@ -152,6 +152,7 @@ function ConfiguracoesPage() {
             </CardContent>
           </Card>
 
+          <DadosOficinaCard />
           <ExpedienteCard />
           <AgendaConfigCard />
           <MetaMensalCard />
