@@ -175,17 +175,28 @@ function EstoquePage() {
         title="Estoque"
         subtitle="Peças e produtos com saldo, mínimo e baixa automática pelas ordens de serviço"
         actions={
-          <Button
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
-            onClick={() => {
-              setEditando(null);
-              setFormAberto(true);
-            }}
-          >
-            <Plus className="h-4 w-4 mr-1" /> Novo produto
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              className="border-success/30 text-success hover:bg-success/10 font-semibold rounded-lg"
+              onClick={() => setEntradaRapida(true)}
+            >
+              <ScanBarcode className="h-4 w-4 mr-1" /> Entrada
+            </Button>
+            <Button
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
+              onClick={() => {
+                setEditando(null);
+                setCodigoNovo(null);
+                setFormAberto(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-1" /> Novo produto
+            </Button>
+          </div>
         }
       />
+
 
       <div className={`grid gap-4 ${podeFinanceiro ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Card className="border-border bg-card shadow-sm rounded-2xl overflow-hidden">
