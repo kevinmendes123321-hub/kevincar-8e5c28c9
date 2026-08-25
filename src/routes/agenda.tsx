@@ -53,6 +53,7 @@ import { dentroDoExpediente, descreverDia, useExpediente } from "@/lib/expedient
 import { configSegmento, rotuloItem } from "@/lib/segmento-item";
 import { useAgendaConfig } from "@/lib/agenda-config";
 import { MENSAGENS_AGENDA, mensagemAgenda } from "@/lib/agenda-mensagens";
+import { enviarEmailAgenda } from "@/lib/email.functions";
 import { linkWhatsapp } from "@/lib/os-mensagens";
 import {
   DropdownMenu,
@@ -482,6 +483,23 @@ function AgendaPage() {
   const linkConfirmacao = (a: Agendamento) =>
     typeof window === "undefined" ? "" : `${window.location.origin}/confirmar/${a.token_publico}`;
 
+  async function enviarLembreteEmail(a: Agendamento) {
+    try {
+      const r = await enviarEmailAgenda({
+        data: {
+          agendamento_id: a.id,
+          base_url: typeof window === "undefined" ? undefined : window.location.origin,
+        },
+      });
+      if (r.enviado) toast.success("Lembrete enviado por e-mail.");
+      else if (r.motivo === "cliente_sem_email" || r.motivo === "sem_cliente")
+        toast.error("Este cliente não tem e-mail cadastrado.");
+      else toast.error("Não foi possível enviar o e-mail agora.");
+    } catch {
+      toast.error("Não foi possível enviar o e-mail agora.");
+    }
+  }
+
   function abrirWhatsapp(a: Agendamento, tipo: (typeof MENSAGENS_AGENDA)[number]["tipo"]) {
     (supabase as any)
       .from("message_templates")
@@ -818,6 +836,9 @@ function AgendaPage() {
                                 {m.label}
                               </DropdownMenuItem>
                             ))}
+                            <DropdownMenuItem onClick={() => void enviarLembreteEmail(a)}>
+                              Enviar lembrete por e-mail
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => copiarLink(a)}>
                               Copiar link de confirmação
                             </DropdownMenuItem>
