@@ -9,6 +9,7 @@ export type Produto = {
   id: string;
   nome: string;
   sku: string | null;
+  codigo_barras: string | null;
   categoria: string | null;
   quantidade: number;
   estoque_minimo: number;
@@ -18,6 +19,36 @@ export type Produto = {
   ativo: boolean;
   created_at: string;
 };
+
+/** Remove apenas os espaços das pontas. Nunca altera os dígitos nem aplica máscara. */
+export function normalizarCodigo(valor?: string | null) {
+  return String(valor ?? "").trim();
+}
+
+export type ProdutoPorCodigo = {
+  id: string;
+  nome: string;
+  quantidade: number;
+  ativo: boolean;
+  codigo_barras: string | null;
+};
+
+/**
+ * Localiza o produto pelo código de barras dentro da própria oficina
+ * (o isolamento é garantido pela visão/RLS do banco).
+ */
+export async function buscarProdutoPorCodigo(codigo: string): Promise<ProdutoPorCodigo | null> {
+  const alvo = normalizarCodigo(codigo);
+  if (!alvo) return null;
+  const { data, error } = await (supabase as any)
+    .from("produtos_operacional")
+    .select("id, nome, quantidade, ativo, codigo_barras")
+    .eq("codigo_barras", alvo)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as ProdutoPorCodigo | null) ?? null;
+}
+
 
 export type TipoMovimentacao = "entrada" | "saida_os" | "ajuste" | "estorno";
 
