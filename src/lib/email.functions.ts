@@ -120,7 +120,7 @@ export const enviarEmailAgenda = createServerFn({ method: "POST" })
       endereco: endereco || null,
       link:
         ag.token_publico && data.base_url
-          ? `${data.base_url.replace(/\/+$/, "")}/agendamento/${ag.token_publico}`
+          ? `${data.base_url.replace(/\/+$/, "")}/confirmar/${ag.token_publico}`
           : null,
     });
 
