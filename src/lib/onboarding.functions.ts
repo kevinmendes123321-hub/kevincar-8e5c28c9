@@ -111,29 +111,47 @@ export const registrarOficina = createServerFn({ method: "POST" })
             )
           : null;
 
-      const { data: org, error: erroOrg } = await supabaseAdmin
-        .from("organizations")
-        .insert({
-          nome: data.empresa,
-          responsavel: data.nome,
-          telefone: data.telefone ?? null,
-          email: data.email,
-          cnpj: cnpjDigitos,
-          cpf: cpfDigitos,
-          documento_tipo: tipo,
-          tipo_negocio: data.segmento,
-          tipo_negocio_outro: data.segmento_outro ?? null,
-          cep: cepLimpo,
-          endereco: data.endereco,
-          endereco_numero: data.endereco_numero,
-          endereco_complemento: data.endereco_complemento ?? null,
-          bairro: data.bairro,
-          cidade: data.cidade,
-          uf: ufLimpa,
-          utm_tracking: utmLimpo,
-        })
-        .select("id")
-        .single();
+      const basePayload: Record<string, unknown> = {
+        nome: data.empresa,
+        responsavel: data.nome,
+        telefone: data.telefone ?? null,
+        email: data.email,
+        cnpj: cnpjDigitos,
+        cpf: cpfDigitos,
+        documento_tipo: tipo,
+        tipo_negocio: data.segmento,
+        tipo_negocio_outro: data.segmento_outro ?? null,
+        cep: cepLimpo,
+        endereco: data.endereco,
+        endereco_numero: data.endereco_numero,
+        endereco_complemento: data.endereco_complemento ?? null,
+        bairro: data.bairro,
+        cidade: data.cidade,
+        uf: ufLimpa,
+        utm_tracking: utmLimpo,
+      };
+
+      const inserirOrg = async (payload: Record<string, unknown>) =>
+        supabaseAdmin
+          .from("organizations")
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .insert(payload as any)
+          .select("id")
+          .single();
+
+      let { data: org, error: erroOrg } = await inserirOrg(basePayload);
+
+      // Coluna ainda não visível no cache da API (PGRST204): remove o campo e tenta de novo.
+      let tentativas = 0;
+      while (erroOrg?.code === "PGRST204" && tentativas < 6) {
+        const coluna = /'([^']+)' column/.exec(erroOrg.message ?? "")?.[1];
+        if (!coluna || !(coluna in basePayload)) break;
+        console.warn(`[onboarding] coluna ausente no cache da API, ignorando: ${coluna}`);
+        delete basePayload[coluna];
+        tentativas += 1;
+        ({ data: org, error: erroOrg } = await inserirOrg(basePayload));
+      }
+
       if (erroOrg?.code === "23505") {
         throw new Error(cpfDigitos ? CPF_DUPLICADO : CNPJ_DUPLICADO);
       }
@@ -148,6 +166,7 @@ export const registrarOficina = createServerFn({ method: "POST" })
           `Falha ao criar a empresa.${erroOrg?.message ? ` (${erroOrg.message})` : ""}`,
         );
       }
+
 
       const { error: erroMembro } = await supabaseAdmin
         .from("organization_members")
