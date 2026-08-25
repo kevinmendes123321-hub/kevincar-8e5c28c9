@@ -2431,7 +2431,40 @@ function ServicosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CodigoBarrasScanner
+        aberto={itemScanner !== null}
+        onOpenChange={(v) => !v && setItemScanner(null)}
+        onLido={(codigo) => {
+          const key = itemScanner;
+          setItemScanner(null);
+          if (!key) return;
+          const alvo = normalizarCodigo(codigo);
+          const p = produtosEstoque.find(
+            (pr) => normalizarCodigo(pr.codigo_barras) === alvo && alvo.length > 0,
+          );
+          if (!p) {
+            toast.error("Nenhum produto do estoque com este código de barras.");
+            return;
+          }
+          setItens((l) =>
+            l.map((x) =>
+              x.key === key
+                ? {
+                    ...x,
+                    produto_id: p.id,
+                    nome: x.nome.trim() || p.nome,
+                    valor: x.valor || moedaParaCampo(p.preco_venda),
+                    custo: x.custo || moedaParaCampo(p.preco_custo),
+                  }
+                : x,
+            ),
+          );
+          toast.success(`${p.nome} selecionado.`);
+        }}
+      />
     </div>
+
   );
 }
 
