@@ -152,7 +152,7 @@ function BloqueioScreen({
   return (
     <div className="flex min-h-screen items-center justify-center bg-sidebar px-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-lg">
-        <Logo variante="completa" className="mx-auto h-12 w-auto" />
+        <Logo variante="completa-escura" className="mx-auto h-12 w-auto" />
         <h1 className="mt-4 text-lg font-bold text-foreground">
           {motivo ?? "Seu teste terminou"}
         </h1>
@@ -244,7 +244,7 @@ function LoginScreen() {
         >
           {/* Logo e Título */}
           <div className="mb-8 flex flex-col items-center text-center">
-            <Logo variante="completa-escura" className="h-12 w-auto" />
+            <Logo variante="completa" className="h-12 w-auto" />
             <p className="mt-4 text-sm font-medium text-slate-400">
               Seu negócio mais organizado, simples e lucrativo.
             </p>
