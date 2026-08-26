@@ -186,7 +186,7 @@ function RootComponent() {
               <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-[var(--header-border)] bg-[#07180F] px-4 text-white">
                 <SidebarTrigger aria-label="Abrir ou fechar o menu lateral" />
                 <Link to="/" className="flex items-center hover:opacity-80" aria-label={MARCA.nome}>
-                  <Logo variante="completa" className="h-8 w-auto" />
+                  <Logo variante="completa-escura" className="h-8 w-auto" />
                 </Link>
                 <div className="ml-auto flex items-center gap-2">
                   <TemaToggle className="text-white hover:bg-white/10 hover:text-white" />

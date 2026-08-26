@@ -28,7 +28,9 @@ export function Logo({
   
   // Se for variante completa, separamos o símbolo do texto
   if (variante === "completa" || variante === "completa-escura") {
-    const corTexto = "text-white"; // Forçado branco para o cabeçalho e sidebar dark green
+    // "completa" acompanha o tema (texto escuro no claro, branco no escuro).
+    // "completa-escura" força branco para fundos escuros (header, sidebar, bloqueio).
+    const corTexto = variante === "completa-escura" || escuro ? "text-white" : "text-foreground";
     
     return (
       <div className={cn("flex items-center gap-2", className)}>
