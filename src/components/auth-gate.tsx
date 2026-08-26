@@ -233,18 +233,19 @@ function LoginScreen() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <div className="relative w-full max-w-[420px]">
-        {/* Efeito de Glow Verde sutil atrás do card */}
-        <div className="absolute -inset-1 rounded-[24px] bg-primary/10 blur-2xl" />
+    <div className="dark" style={{ colorScheme: "dark" }}>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+        <div className="relative w-full max-w-[420px]">
+          {/* Efeito de Glow Verde sutil atrás do card */}
+          <div className="absolute -inset-1 rounded-[24px] bg-primary/10 blur-2xl" />
 
-        <form
-          onSubmit={entrar}
-          className="relative w-full overflow-hidden rounded-[24px] border border-primary/20 bg-card/80 p-8 shadow-2xl backdrop-blur-xl sm:p-10"
-        >
-          {/* Logo e Título */}
-          <div className="mb-8 flex flex-col items-center text-center">
-            <Logo variante="completa" className="h-12 w-auto" />
+          <form
+            onSubmit={entrar}
+            className="relative w-full overflow-hidden rounded-[24px] border border-primary/20 bg-card/80 p-8 shadow-2xl backdrop-blur-xl sm:p-10"
+          >
+            {/* Logo e Título */}
+            <div className="mb-8 flex flex-col items-center text-center">
+              <Logo variante="completa-escura" className="h-12 w-auto" />
             <p className="mt-4 text-sm font-medium text-slate-400">
               Seu negócio mais organizado, simples e lucrativo.
             </p>
