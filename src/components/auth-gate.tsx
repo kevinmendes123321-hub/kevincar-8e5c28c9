@@ -380,5 +380,6 @@ function LoginScreen() {
         </form>
       </div>
     </div>
+  </div>
   );
 }
