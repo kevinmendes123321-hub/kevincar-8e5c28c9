@@ -104,6 +104,16 @@ export function AppSidebar() {
   };
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const searchAtual = useRouterState({ select: (r) => r.location.search }) as Record<string, unknown>;
+
+  const itemAtivo = (item: ItemMenu) => {
+    if (pathname !== item.url) return false;
+    if (item.url === "/ordens") {
+      const emAberto = searchAtual["status"] === "abertos";
+      return item.search?.["status"] === "abertos" ? emAberto : !emAberto;
+    }
+    return true;
+  };
   const { isSuperAdmin, contexto, temRecurso } = useAcesso();
   const [bloqueado, setBloqueado] = useState<string | null>(null);
   const [suporteAberto, setSuporteAberto] = useState(false);
@@ -169,8 +179,13 @@ export function AppSidebar() {
                 )}
               </SidebarMenuButton>
             ) : (
-              <SidebarMenuButton asChild isActive={pathname === item.url} tooltip={item.title}>
-                <Link to={item.url} className="flex items-center gap-3" onClick={fecharNoMobile}>
+              <SidebarMenuButton asChild isActive={itemAtivo(item)} tooltip={item.title}>
+                <Link
+                  to={item.url}
+                  search={item.search}
+                  className="flex items-center gap-3"
+                  onClick={fecharNoMobile}
+                >
                   <item.icon className="h-4 w-4" />
                   {!collapsed && <span>{item.title}</span>}
                 </Link>
