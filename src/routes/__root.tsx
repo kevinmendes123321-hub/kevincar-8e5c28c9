@@ -163,8 +163,7 @@ function RootComponent() {
     pathname.startsWith("/privacidade") ||
     pathname.startsWith("/criar-conta") ||
     pathname.startsWith("/recuperar-senha") ||
-    pathname.startsWith("/nova-senha") ||
-    pathname.startsWith("/test-bloqueio");
+    pathname.startsWith("/nova-senha");
 
 
   if (publico) {
