@@ -150,39 +150,46 @@ function BloqueioScreen({
   podeContratar?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sidebar px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-lg">
-        <Logo variante="completa-escura" className="mx-auto h-12 w-auto" />
-        <h1 className="mt-4 text-lg font-bold text-foreground">
-          {motivo ?? "Seu teste terminou"}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {podeContratar
-            ? "Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora mesmo."
-            : "Seus dados continuam guardados. Peça ao proprietário da empresa para reativar a assinatura."}
-        </p>
-        <div className="mt-6 space-y-2">
-          {podeContratar && (
-            <Button asChild className="w-full">
-              <Link to="/plano">Ver planos e assinar</Link>
-            </Button>
-          )}
-          <Button asChild variant="outline" className="w-full">
-            <a
-              href={linkSuporte(`Quero ativar minha assinatura ${MARCA.nome}.`)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Falar com o suporte
-            </a>
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => void supabase.auth.signOut()}
-          >
-            Sair
-          </Button>
+    <div className="dark" style={{ colorScheme: "dark" }}>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+        <div className="relative w-full max-w-sm">
+          {/* Glow sutil verde atrás do card, igual à tela de login */}
+          <div className="absolute -inset-1 rounded-[24px] bg-primary/10 blur-2xl" />
+
+          <div className="relative rounded-[24px] border border-primary/20 bg-card/80 p-6 text-center shadow-2xl backdrop-blur-xl">
+            <Logo variante="completa-escura" className="mx-auto h-12 w-auto" />
+            <h1 className="mt-4 text-lg font-bold text-foreground">
+              {motivo ?? "Seu teste terminou"}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {podeContratar
+                ? "Seus dados continuam guardados. Escolha um plano para voltar a usar o sistema agora mesmo."
+                : "Seus dados continuam guardados. Peça ao proprietário da empresa para reativar a assinatura."}
+            </p>
+            <div className="mt-6 space-y-2">
+              {podeContratar && (
+                <Button asChild className="w-full">
+                  <Link to="/plano">Ver planos e assinar</Link>
+                </Button>
+              )}
+              <Button asChild variant="outline" className="w-full">
+                <a
+                  href={linkSuporte(`Quero ativar minha assinatura ${MARCA.nome}.`)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Falar com o suporte
+                </a>
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => void supabase.auth.signOut()}
+              >
+                Sair
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
