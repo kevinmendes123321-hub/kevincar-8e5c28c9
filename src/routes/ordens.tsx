@@ -318,6 +318,13 @@ function ServicosPage() {
   const [filtroStatus, setFiltroStatus] = useState<string>(
     search.status === "orcamento" || search.status === "abertos" ? search.status : "todos",
   );
+
+  // URL -> estado: re-aplica o filtro sempre que ?status= mudar (ex.: clicar de novo no atalho do menu)
+  useEffect(() => {
+    setFiltroStatus(
+      search.status === "orcamento" || search.status === "abertos" ? search.status : "todos",
+    );
+  }, [search.status]);
   const [documento, setDocumento] = useState<
     { tipo: TipoDocumento; dados: DadosDocumento } | null
   >(null);
