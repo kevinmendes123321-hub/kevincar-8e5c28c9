@@ -1,32 +1,20 @@
-# Ver a tela de "assinatura vencida"
+# Tela de "assinatura vencida" no modo escuro
 
 ## Objetivo
-Visualizar a tela de bloqueio que aparece quando o teste grátis ou a assinatura vence, sem alterar nenhuma regra do sistema.
+Deixar a tela de bloqueio por assinatura vencida exclusivamente no modo escuro, igual foi feito com a tela de login, sem afetar o restante do aplicativo.
 
-## Como a tela funciona hoje
-- O componente `BloqueioScreen` (em `src/components/auth-gate.tsx`) aparece quando o contexto de acesso retorna `bloqueado = true`.
-- O super admin nunca vê essa tela (ele é liberado antes da verificação).
-- O proprietário bloqueado ainda consegue acessar "Meu plano" e o checkout para pagar.
-
-## Caminhos para ver a tela
-
-### Opção A — Entrar com uma conta já vencida (sem mexer em nada)
-Já existem contas com assinatura vencida/cancelada no banco. Basta:
-1. Sair da conta atual.
-2. Entrar com o e-mail de uma conta vencida.
-3. A tela de bloqueio aparece automaticamente.
-
-### Opção B — Vencer temporariamente uma organização de teste (recomendado)
-1. Escolher uma organização de teste (ex.: "joao bike" ou outra que você indicar).
-2. Via SQL, alterar temporariamente o vencimento dessa organização para uma data passada (status `vencida`).
-3. Entrar com a conta dessa organização e visualizar a tela de bloqueio (dono e funcionário veem versões diferentes da mensagem).
-4. Tirar prints para conferência.
-5. Reverter o vencimento para o valor original, deixando tudo como estava.
-
-## O que NÃO será feito
-- Nenhuma alteração de código, layout ou texto da tela.
-- Nenhuma mudança permanente em dados — qualquer ajuste é temporário e revertido ao final.
+## O que mudar
+- Atualizar o componente `BloqueioScreen` em `src/components/auth-gate.tsx` para renderizar sempre em tema escuro.
+- Ajustar fundo, card, textos, botões e logo para garantir legibilidade em fundo escuro.
+- Manter o comportamento existente: dono vê botão "Ver planos e assinar", funcionário vê mensagem para contatar o proprietário.
 
 ## Detalhes técnicos
-- A alteração temporária seria feita na tabela `organizations` (campos de status/vencimento da assinatura) via SQL, com registro do valor original para restauração exata.
-- A verificação visual pode ser feita por você no preview ou por mim via navegador automatizado, com capturas de tela.
+- Envelopar o `BloqueioScreen` em um container `.dark` e forçar `color-scheme: dark` via estilo inline, assim como a tela de login.
+- Trocar o fundo por uma cor escura da paleta oficial (navy #0F172A via token).
+- Usar superfície de card escura (ex.: `bg-[#1E293B]` ou token equivalente) para manter contraste.
+- Garantir que todos os textos e inputs (se houver) usem cores claras.
+- Trocar a logo para a variante escura (`completa-escura`) se houver.
+
+## O que NÃO será feito
+- Nenhuma mudança nas regras de bloqueio, vencimento ou redirecionamento.
+- Nenhuma alteração em outras telas do sistema.
