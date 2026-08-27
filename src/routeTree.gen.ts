@@ -28,7 +28,6 @@ import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as ServicosRouteImport } from './routes/servicos'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
-import { Route as TestBloqueioRouteImport } from './routes/test-bloqueio'
 import { Route as VeiculosRouteImport } from './routes/veiculos'
 import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
 import { Route as ConfirmarTokenRouteImport } from './routes/confirmar.$token'
@@ -130,11 +129,6 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TestBloqueioRoute = TestBloqueioRouteImport.update({
-  id: '/test-bloqueio',
-  path: '/test-bloqueio',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const VeiculosRoute = VeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
@@ -181,7 +175,6 @@ export interface FileRoutesByFullPath {
   '/servicos': typeof ServicosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
-  '/test-bloqueio': typeof TestBloqueioRoute
   '/veiculos': typeof VeiculosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -208,7 +201,6 @@ export interface FileRoutesByTo {
   '/servicos': typeof ServicosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
-  '/test-bloqueio': typeof TestBloqueioRoute
   '/veiculos': typeof VeiculosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -236,7 +228,6 @@ export interface FileRoutesById {
   '/servicos': typeof ServicosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
-  '/test-bloqueio': typeof TestBloqueioRoute
   '/veiculos': typeof VeiculosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -265,7 +256,6 @@ export interface FileRouteTypes {
     | '/servicos'
     | '/sitemap.xml'
     | '/termos'
-    | '/test-bloqueio'
     | '/veiculos'
     | '/acompanhar/$token'
     | '/confirmar/$token'
@@ -292,7 +282,6 @@ export interface FileRouteTypes {
     | '/servicos'
     | '/sitemap.xml'
     | '/termos'
-    | '/test-bloqueio'
     | '/veiculos'
     | '/acompanhar/$token'
     | '/confirmar/$token'
@@ -319,7 +308,6 @@ export interface FileRouteTypes {
     | '/servicos'
     | '/sitemap.xml'
     | '/termos'
-    | '/test-bloqueio'
     | '/veiculos'
     | '/acompanhar/$token'
     | '/confirmar/$token'
@@ -347,7 +335,6 @@ export interface RootRouteChildren {
   ServicosRoute: typeof ServicosRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermosRoute: typeof TermosRoute
-  TestBloqueioRoute: typeof TestBloqueioRoute
   VeiculosRoute: typeof VeiculosRoute
   AcompanharTokenRoute: typeof AcompanharTokenRoute
   ConfirmarTokenRoute: typeof ConfirmarTokenRoute
@@ -490,13 +477,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/test-bloqueio': {
-      id: '/test-bloqueio'
-      path: '/test-bloqueio'
-      fullPath: '/test-bloqueio'
-      preLoaderRoute: typeof TestBloqueioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/veiculos': {
       id: '/veiculos'
       path: '/veiculos'
@@ -555,7 +535,6 @@ const rootRouteChildren: RootRouteChildren = {
   ServicosRoute: ServicosRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermosRoute: TermosRoute,
-  TestBloqueioRoute: TestBloqueioRoute,
   VeiculosRoute: VeiculosRoute,
   AcompanharTokenRoute: AcompanharTokenRoute,
   ConfirmarTokenRoute: ConfirmarTokenRoute,
