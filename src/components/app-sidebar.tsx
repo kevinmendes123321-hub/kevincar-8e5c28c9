@@ -182,7 +182,7 @@ export function AppSidebar() {
               <SidebarMenuButton asChild isActive={itemAtivo(item)} tooltip={item.title}>
                 <Link
                   to={item.url}
-                  search={item.search}
+                  {...(item.search ? { search: item.search } : {})}
                   className="flex items-center gap-3"
                   onClick={fecharNoMobile}
                 >
