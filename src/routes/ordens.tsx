@@ -51,7 +51,9 @@ import {
   OS_STATUS,
   OS_STATUS_SELECIONAVEIS,
   STATUS_ORCAMENTO,
+  STATUS_ABERTOS,
   STATUS_PADRAO,
+
   
 } from "@/lib/os-status";
 import { MENSAGENS, linkWhatsapp, mensagemOS } from "@/lib/os-mensagens";
@@ -314,7 +316,7 @@ function ServicosPage() {
   const [itens, setItens] = useState<ItemForm[]>([]);
 
   const [filtroStatus, setFiltroStatus] = useState<string>(
-    search.status === "orcamento" ? "orcamento" : "todos",
+    search.status === "orcamento" || search.status === "abertos" ? search.status : "todos",
   );
   const [documento, setDocumento] = useState<
     { tipo: TipoDocumento; dados: DadosDocumento } | null
@@ -1054,7 +1056,9 @@ function ServicosPage() {
         filtroStatus === "todos" ||
         (filtroStatus === "orcamento"
           ? STATUS_ORCAMENTO.includes((i.status ?? "") as never)
-          : i.status === filtroStatus);
+          : filtroStatus === "abertos"
+            ? STATUS_ABERTOS.includes((i.status ?? "") as never)
+            : i.status === filtroStatus);
       return okBusca && okFiltro && okStatus;
     });
   }, [busca, filtro, filtroStatus, dados]);
@@ -2154,6 +2158,7 @@ function ServicosPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todas as situações</SelectItem>
+                  <SelectItem value="abertos">Serviços em aberto</SelectItem>
                   <SelectItem value="orcamento">Somente orçamentos</SelectItem>
                   {OS_STATUS.map((s) => (
                     <SelectItem key={s.value} value={s.value}>
