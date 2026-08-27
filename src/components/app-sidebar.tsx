@@ -24,6 +24,7 @@ import {
   Package,
   Receipt,
   CalendarDays,
+  ClipboardList,
   BarChart3,
   HardHat,
   Settings,
@@ -56,6 +57,7 @@ type ItemMenu = {
   icon: typeof Users;
   feature?: string;
   onClick?: () => void;
+  search?: Record<string, string>;
 };
 
 const operacao: ItemMenu[] = [
@@ -63,6 +65,12 @@ const operacao: ItemMenu[] = [
   { title: "Clientes", url: "/clientes", icon: Users },
   { title: "Veículos", url: "/veiculos", icon: Car },
   { title: "Ordens de serviço", url: "/ordens", icon: Wrench },
+  {
+    title: "Serviços em aberto",
+    url: "/ordens",
+    icon: ClipboardList,
+    search: { status: "abertos" },
+  },
   { title: "Agenda", url: "/agenda", icon: CalendarDays, feature: "agenda" },
 ];
 
