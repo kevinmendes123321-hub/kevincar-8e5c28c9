@@ -2172,7 +2172,7 @@ function ServicosPage() {
                 ))}
               </div>
 
-              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+              <Select value={filtroStatus} onValueChange={mudarFiltroStatus}>
                 <SelectTrigger className="h-10 w-[200px] border-border/50 bg-background/50 focus:bg-background">
                   <SelectValue placeholder="Situação" />
                 </SelectTrigger>
