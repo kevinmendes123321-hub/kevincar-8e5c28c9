@@ -390,6 +390,19 @@ function ServicosPage() {
 
   const navigate = useNavigate();
 
+  // Estado -> URL: ao trocar o seletor, atualiza/remove ?status= mantendo os demais parâmetros
+  const mudarFiltroStatus = (v: string) => {
+    setFiltroStatus(v);
+    void navigate({
+      to: "/ordens",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        status: v === "todos" ? undefined : v,
+      }),
+      replace: true,
+    });
+  };
+
   /** Abertura direta do modal vinda do Dashboard: /ordens?novo=1 */
   useEffect(() => {
     if (search.novo) {
