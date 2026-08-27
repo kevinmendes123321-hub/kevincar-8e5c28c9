@@ -318,6 +318,13 @@ function ServicosPage() {
   const [filtroStatus, setFiltroStatus] = useState<string>(
     search.status === "orcamento" || search.status === "abertos" ? search.status : "todos",
   );
+
+  // URL -> estado: re-aplica o filtro sempre que ?status= mudar (ex.: clicar de novo no atalho do menu)
+  useEffect(() => {
+    setFiltroStatus(
+      search.status === "orcamento" || search.status === "abertos" ? search.status : "todos",
+    );
+  }, [search.status]);
   const [documento, setDocumento] = useState<
     { tipo: TipoDocumento; dados: DadosDocumento } | null
   >(null);
@@ -382,6 +389,19 @@ function ServicosPage() {
   }
 
   const navigate = useNavigate();
+
+  // Estado -> URL: ao trocar o seletor, atualiza/remove ?status= mantendo os demais parâmetros
+  const mudarFiltroStatus = (v: string) => {
+    setFiltroStatus(v);
+    void navigate({
+      to: "/ordens",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        status: v === "todos" ? undefined : v,
+      }),
+      replace: true,
+    });
+  };
 
   /** Abertura direta do modal vinda do Dashboard: /ordens?novo=1 */
   useEffect(() => {
@@ -2152,7 +2172,7 @@ function ServicosPage() {
                 ))}
               </div>
 
-              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+              <Select value={filtroStatus} onValueChange={mudarFiltroStatus}>
                 <SelectTrigger className="h-10 w-[200px] border-border/50 bg-background/50 focus:bg-background">
                   <SelectValue placeholder="Situação" />
                 </SelectTrigger>
