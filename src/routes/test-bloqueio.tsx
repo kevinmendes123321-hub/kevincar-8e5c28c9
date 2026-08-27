@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { MARCA } from "@/lib/marca";
-import { linkSuporte } from "@/lib/whatsapp";
+import { MARCA, linkSuporte } from "@/lib/marca";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/test-bloqueio")({
