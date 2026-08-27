@@ -49,6 +49,15 @@ export const OS_STATUS_SELECIONAVEIS = OS_STATUS.filter((s) => !s.historico);
 /** Status que representam o fluxo de orçamento. */
 export const STATUS_ORCAMENTO: OsStatus[] = ["orcamento", "aguardando_aprovacao", "recusado"];
 
+/** Status que representam serviço ainda em aberto (não finalizado/entregue/cancelado). */
+export const STATUS_ABERTOS: OsStatus[] = [
+  "orcamento",
+  "aguardando_aprovacao",
+  "aprovado",
+  "em_servico",
+  "aguardando_peca",
+];
+
 export function statusDef(value: string | null | undefined): Def {
   return (
     OS_STATUS.find((s) => s.value === value) ?? {
