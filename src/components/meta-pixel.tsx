@@ -34,26 +34,17 @@ export function MetaPixel() {
 
   useEffect(() => {
     if (!ativo) return;
-    const w = window as unknown as {
-      fbq?: ((...args: unknown[]) => void) & {
-        queue?: unknown[];
-        push?: unknown;
-        loaded?: boolean;
-        version?: string;
-        callMethod?: (...args: unknown[]) => void;
-      };
-      _fbq?: unknown;
-    };
+    const w = window as unknown as { fbq?: FbqStub; _fbq?: unknown };
 
     if (!w.fbq) {
-      const n = function (...args: unknown[]) {
-        if (n.callMethod) n.callMethod(...args);
-        else n.queue?.push(args);
-      } as NonNullable<typeof w.fbq>;
+      const n: FbqStub = Object.assign(
+        (...args: unknown[]) => {
+          if (n.callMethod) n.callMethod(...args);
+          else n.queue.push(args);
+        },
+        { queue: [] as unknown[], loaded: true, version: "2.0" },
+      ) as FbqStub;
       n.push = n;
-      n.loaded = true;
-      n.version = "2.0";
-      n.queue = [];
       w.fbq = n;
       w._fbq = n;
 
