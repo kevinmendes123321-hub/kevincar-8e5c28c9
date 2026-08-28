@@ -124,7 +124,7 @@ function CheckoutPage() {
     } finally {
       setCarregando(false);
     }
-  }, [gerarPix, plano]);
+  }, [gerarPix, plano, venda?.preco]);
 
   const verificar = useCallback(
     async (silencioso: boolean) => {
