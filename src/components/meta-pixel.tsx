@@ -2,7 +2,8 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { META_PIXEL_ID, novoEventId, rotaComPixelMeta, dispararPixel } from "@/lib/meta-pixel";
+import { novoEventId, rotaComPixelMeta, dispararPixel } from "@/lib/meta-pixel";
+import { obterPixelIdMeta } from "@/lib/meta-capi.functions";
 
 type FbqStub = ((...args: unknown[]) => void) & {
   queue: unknown[];
@@ -20,6 +21,7 @@ type FbqStub = ((...args: unknown[]) => void) & {
 export function MetaPixel() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [deslogado, setDeslogado] = useState<boolean | null>(null);
+  const [pixelId, setPixelId] = useState("");
   const ultimoPageView = useRef<string | null>(null);
 
   useEffect(() => {
@@ -37,8 +39,22 @@ export function MetaPixel() {
     };
   }, []);
 
+  // O ID do pixel é público, mas fica no backend para não precisar de build
+  // novo quando mudar. O Access Token nunca é exposto.
+  useEffect(() => {
+    let vivo = true;
+    obterPixelIdMeta()
+      .then((r) => {
+        if (vivo) setPixelId(r.pixelId);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
   const ehVendas = pathname === "/" && deslogado === true;
-  const ativo = Boolean(META_PIXEL_ID) && (rotaComPixelMeta(pathname) || ehVendas);
+  const ativo = Boolean(pixelId) && (rotaComPixelMeta(pathname) || ehVendas);
 
   useEffect(() => {
     if (!ativo) return;
@@ -62,9 +78,9 @@ export function MetaPixel() {
       s.src = "https://connect.facebook.net/en_US/fbevents.js";
       document.head.appendChild(s);
 
-      w.fbq("init", META_PIXEL_ID);
+      w.fbq("init", pixelId);
     }
-  }, [ativo]);
+  }, [ativo, pixelId]);
 
   // PageView a cada página pública visitada.
   useEffect(() => {
