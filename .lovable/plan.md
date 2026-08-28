@@ -18,7 +18,8 @@ Ressalva honesta: como no banco todos os papéis estão corretos, a causa prová
 
 1. **Confirmar o estado real** — abrir `/plano` autenticado como owner com assinatura vencida e inspecionar o retorno de `getContextoAcesso` (papel, organization_id, erro). Se o retorno vier com `papel: "owner"`, a correção é a 2; se vier vazio/erro, a correção é a 2 + 3.
 2. **`src/routes/plano.tsx`** — separar os três estados:
-   - carregando/erro de contexto: nenhum aviso de "somente o proprietário", botão fica em estado de carregamento (não bloqueado por permissão);
+   - carregando: nenhum aviso de "somente o proprietário", apenas estado de carregamento;
+   - erro ao carregar: aviso de falha técnica com botão "Tentar novamente" — nunca a mensagem de não-proprietário, e nunca inferir staff só porque `papel` veio nulo;
    - contexto carregado com papel diferente de owner: mantém exatamente o comportamento atual (aviso + botão desabilitado) — staff continua sem poder contratar;
    - owner (ou super admin): botões sempre habilitados, independentemente de status `vencida`, `cancelada`, `suspensa` ou teste expirado.
    A tentativa de contratar continua validada no servidor, que já recusa quem não é owner — então nenhum staff ganha acesso por causa dessa mudança.
