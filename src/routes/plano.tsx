@@ -480,7 +480,7 @@ function PlanoPage() {
                       : "border-border/50 bg-background/50 hover:bg-background shadow-black/10"
                   }`}
                   variant={p.destaque ? "default" : "outline"}
-                  disabled={!ehDono || carregando !== null}
+                  disabled={!podeContratar || carregando !== null}
                   onClick={() => void iniciarCheckout(p.id)}
                 >
                   {carregando === p.id ? (
