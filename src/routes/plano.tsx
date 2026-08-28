@@ -483,7 +483,7 @@ function PlanoPage() {
                   disabled={!podeContratar || carregando !== null}
                   onClick={() => void iniciarCheckout(p.id)}
                 >
-                  {carregando === p.id ? (
+                  {carregando === p.id || carregandoContexto ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
                     <ArrowRight className="mr-2 h-4 w-4" />
