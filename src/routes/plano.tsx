@@ -331,7 +331,22 @@ function PlanoPage() {
         </CardContent>
       </Card>
 
-      {!ehDono && (
+      {erroContexto && (
+        <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="flex-1 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os dados da sua conta agora. Isso não altera seu plano nem
+              suas permissões — tente novamente.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => void recarregar()}>
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {ehStaff && (
         <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
           <p className="text-sm text-muted-foreground">
