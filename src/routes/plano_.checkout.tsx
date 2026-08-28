@@ -82,8 +82,12 @@ function dataBr(v: string | null) {
 function CheckoutPage() {
   const { plano, forma } = useSearch({ from: "/plano_/checkout" });
   const navigate = useNavigate();
-  const { papel, isSuperAdmin } = useAcesso();
-  const ehDono = papel === "owner" || isSuperAdmin;
+  const { papel, isSuperAdmin, contexto, falhou } = useAcesso();
+  // papel nulo = contexto carregando ou com falha; nunca significa "não é dono".
+  const contextoPronto = Boolean(contexto);
+  const erroContexto = falhou && !contextoPronto;
+  const ehStaff = contextoPronto && !isSuperAdmin && papel !== null && papel !== "owner";
+  const ehDono = !ehStaff && !erroContexto && contextoPronto;
 
   const gerarPix = useServerFn(prepararPagamentoPix);
   const consultar = useServerFn(consultarStatusPagamento);
