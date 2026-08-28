@@ -92,7 +92,16 @@ function PlanoPage() {
 
   const assinatura = (contexto as any)?.assinatura ?? null;
   const status: string | null = assinatura?.status ?? null;
-  const ehDono = papel === "owner" || isSuperAdmin;
+  // Papéis conhecidos que NÃO podem contratar. "null" nunca significa staff:
+  // pode ser contexto ainda carregando ou consulta que falhou.
+  const contextoPronto = Boolean(contexto);
+  const erroContexto = falhou && !contextoPronto;
+  const carregandoContexto = !contextoPronto && !erroContexto;
+  
+  const ehStaff = contextoPronto && !isSuperAdmin && papel !== null && papel !== "owner";
+  // O estado da assinatura (vencida, cancelada, suspensa, teste expirado) nunca
+  // interfere aqui: proprietário continua proprietário e sempre pode contratar.
+  const podeContratar = !ehStaff && !erroContexto && !carregandoContexto;
   const pagamentoVencido = Boolean((contexto as any)?.pagamento_vencido);
   const diasCarencia: number | null = (contexto as any)?.dias_carencia ?? null;
   const dataBr = (v: string | null | undefined) =>
@@ -331,7 +340,22 @@ function PlanoPage() {
         </CardContent>
       </Card>
 
-      {!ehDono && (
+      {erroContexto && (
+        <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="flex-1 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os dados da sua conta agora. Isso não altera seu plano nem
+              suas permissões — tente novamente.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => void recarregar()}>
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {ehStaff && (
         <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
           <p className="text-sm text-muted-foreground">
@@ -456,10 +480,10 @@ function PlanoPage() {
                       : "border-border/50 bg-background/50 hover:bg-background shadow-black/10"
                   }`}
                   variant={p.destaque ? "default" : "outline"}
-                  disabled={!ehDono || carregando !== null}
+                  disabled={!podeContratar || carregando !== null}
                   onClick={() => void iniciarCheckout(p.id)}
                 >
-                  {carregando === p.id ? (
+                  {carregando === p.id || carregandoContexto ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
                     <ArrowRight className="mr-2 h-4 w-4" />
