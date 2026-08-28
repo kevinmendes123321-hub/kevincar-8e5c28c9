@@ -65,3 +65,11 @@ export const rastrearEventoMeta = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+/**
+ * Expõe apenas o ID do Pixel (valor público) para o navegador.
+ * O Access Token da CAPI nunca sai do servidor.
+ */
+export const obterPixelIdMeta = createServerFn({ method: "GET" }).handler(async () => {
+  return { pixelId: (process.env["META_PIXEL_ID"] || "").trim() };
+});
