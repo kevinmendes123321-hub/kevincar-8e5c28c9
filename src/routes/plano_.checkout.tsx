@@ -202,7 +202,11 @@ function CheckoutPage() {
         <PageHeader title="Pagamento" subtitle="Assinatura do Gestor Pro" />
         <Card>
           <CardContent className="p-4 text-sm text-muted-foreground">
-            Somente o proprietário da empresa pode contratar ou alterar o plano.
+            {ehStaff
+              ? "Somente o proprietário da empresa pode contratar ou alterar o plano."
+              : erroContexto
+                ? "Não foi possível carregar os dados da sua conta agora. Atualize a página e tente novamente."
+                : "Carregando seus dados..."}
           </CardContent>
         </Card>
       </div>
