@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { META_PIXEL_ID, novoEventId, rotaComPixelMeta, dispararPixel } from "@/lib/meta-pixel";
 
+type FbqStub = ((...args: unknown[]) => void) & {
+  queue: unknown[];
+  loaded: boolean;
+  version: string;
+  push?: unknown;
+  callMethod?: (...args: unknown[]) => void;
+};
+
 /**
  * Carrega o Meta Pixel nas páginas de marketing e no fluxo de contratação.
  * A rota "/" só recebe o pixel quando o visitante está deslogado (página de
