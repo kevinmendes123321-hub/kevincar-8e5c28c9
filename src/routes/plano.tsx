@@ -92,7 +92,16 @@ function PlanoPage() {
 
   const assinatura = (contexto as any)?.assinatura ?? null;
   const status: string | null = assinatura?.status ?? null;
-  const ehDono = papel === "owner" || isSuperAdmin;
+  // Papéis conhecidos que NÃO podem contratar. "null" nunca significa staff:
+  // pode ser contexto ainda carregando ou consulta que falhou.
+  const contextoPronto = Boolean(contexto);
+  const erroContexto = falhou && !contextoPronto;
+  const carregandoContexto = !contextoPronto && !erroContexto;
+  const ehDono = isSuperAdmin || papel === "owner";
+  const ehStaff = contextoPronto && !isSuperAdmin && papel !== null && papel !== "owner";
+  // O estado da assinatura (vencida, cancelada, suspensa, teste expirado) nunca
+  // interfere aqui: proprietário continua proprietário e sempre pode contratar.
+  const podeContratar = !ehStaff && !erroContexto && !carregandoContexto;
   const pagamentoVencido = Boolean((contexto as any)?.pagamento_vencido);
   const diasCarencia: number | null = (contexto as any)?.dias_carencia ?? null;
   const dataBr = (v: string | null | undefined) =>
