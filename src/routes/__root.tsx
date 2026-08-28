@@ -18,6 +18,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthGate } from "@/components/auth-gate";
 import { UtmifyPixel } from "@/components/utmify-pixel";
+import { MetaPixel } from "@/components/meta-pixel";
 
 import { PwaInstallButton, SairButton } from "@/components/pwa-install";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,7 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <Outlet />
         <UtmifyPixel />
+        <MetaPixel />
         <Toaster />
       </QueryClientProvider>
     );
@@ -203,6 +205,7 @@ function RootComponent() {
         </SidebarProvider>
       </AuthGate>
       <UtmifyPixel />
+      <MetaPixel />
       <Toaster />
     </QueryClientProvider>
   );

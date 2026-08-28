@@ -329,6 +329,52 @@ async function historico(
   });
 }
 
+/**
+ * Purchase da Meta — enviado EXCLUSIVAMENTE aqui, pelo servidor, quando o
+ * pagamento é confirmado pelo Asaas. O event_id é determinístico (id da
+ * cobrança), então reprocessar o webhook não duplica a conversão.
+ * CPF/CNPJ nunca é enviado à Meta.
+ */
+async function metaCompra(
+  org: string,
+  cobrancaId: string,
+  plano: Plano,
+  periodo: string,
+  valor: number,
+  quando: Date,
+) {
+  try {
+    const { enviarEventoMeta, eventIdCompra } = await import("@/lib/meta-capi.server");
+    const { dadosUtmifyDaOrg } = await import("@/lib/utmify.server");
+    const cliente = await dadosUtmifyDaOrg(org);
+    await enviarEventoMeta({
+      eventName: "Purchase",
+      eventId: eventIdCompra(cobrancaId),
+      actionSource: "system_generated",
+      eventTime: quando,
+      usuario: {
+        email: cliente.email,
+        telefone: cliente.telefone,
+        nome: cliente.nome,
+        externalId: org,
+        ip: cliente.ip,
+      },
+      customData: {
+        value: valor,
+        currency: "BRL",
+        content_name: `Gestor Pro ${plano} (${periodo})`,
+        content_ids: [`${plano}_${periodo}`],
+        content_type: "product",
+      },
+    });
+  } catch (e) {
+    console.error("[meta-capi] falha no Purchase do webhook", {
+      cobrancaId,
+      erro: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Handlers por evento                                                        */
 /* -------------------------------------------------------------------------- */
@@ -465,6 +511,7 @@ async function pagamentoConfirmado(
   // com o id da cobrança. Mantemos o mesmo id para atualizar (e não duplicar).
   const pedidoUtmifyId = metodo === "CREDIT_CARD" && assinaturaId ? assinaturaId : cobrancaId;
   await utmifyPedido(org, pedidoUtmifyId, plano, periodoPago, esperado, metodo, "paid", new Date(`${pagoEm}T12:00:00Z`));
+  await metaCompra(org, pedidoUtmifyId, plano, periodoPago, esperado, new Date(`${pagoEm}T12:00:00Z`));
 
   await historico(db, {
     organization_id: org,

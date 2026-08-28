@@ -34,6 +34,7 @@ import {
   verificarEmailNoAvanco,
 } from "@/lib/onboarding.functions";
 import { DIAS_TESTE, SEGMENTOS } from "@/lib/onboarding.server";
+import { rastrearMeta } from "@/lib/meta-eventos";
 import { Turnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
@@ -306,6 +307,19 @@ function CriarConta() {
           utm: lerUtmSalvas() as Record<string, string>,
         },
       });
+      // Rastreamento Meta: só depois da conta realmente criada (o teste
+      // grátis é ativado no mesmo momento). Nunca interrompe o cadastro.
+      void rastrearMeta("CompleteRegistration", {
+        email: form.email.trim(),
+        telefone: normalizarTelefoneEntrada(form.telefone) || null,
+        nome: form.nome.trim(),
+      });
+      void rastrearMeta("StartTrial", {
+        email: form.email.trim(),
+        telefone: normalizarTelefoneEntrada(form.telefone) || null,
+        nome: form.nome.trim(),
+      });
+
       const { error } = await supabase.auth.signInWithPassword({
         email: form.email.trim(),
         password: form.senha,
