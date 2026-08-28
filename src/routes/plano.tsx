@@ -97,7 +97,7 @@ function PlanoPage() {
   const contextoPronto = Boolean(contexto);
   const erroContexto = falhou && !contextoPronto;
   const carregandoContexto = !contextoPronto && !erroContexto;
-  const ehDono = isSuperAdmin || papel === "owner";
+  
   const ehStaff = contextoPronto && !isSuperAdmin && papel !== null && papel !== "owner";
   // O estado da assinatura (vencida, cancelada, suspensa, teste expirado) nunca
   // interfere aqui: proprietário continua proprietário e sempre pode contratar.
