@@ -61,4 +61,6 @@ Sem migração de banco, sem RLS, sem alteração em assinaturas, teste grátis,
 
 - ID do Meta Pixel.
 - Access Token da Conversions API (será pedido em campo seguro na implementação).
-- Opcional: código de teste (`test_event_code`) se quiser validar no Gerenciador de Eventos antes de valer para produção.
+- Código de teste (`test_event_code`) do Gerenciador de Eventos: a validação será feita com ele antes de considerar a integração concluída.
+
+Ao final eu informo: eventos recebidos pelo Pixel, eventos recebidos pela CAPI, quais foram deduplicados, se `fbp`/`fbc` estão chegando quando disponíveis, e a confirmação de que o Purchase só sai após pagamento confirmado.
