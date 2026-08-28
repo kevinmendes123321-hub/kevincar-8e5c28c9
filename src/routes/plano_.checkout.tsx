@@ -28,6 +28,7 @@ import {
 import { PLANO_LABEL, type Plano } from "@/lib/planos";
 import { PLANOS_VENDA } from "@/lib/vendas";
 import { brl } from "@/lib/utils";
+import { rastrearMeta } from "@/lib/meta-eventos";
 import { lerUtmSalvas } from "@/lib/utmify";
 
 type Forma = "pix" | "cartao";
@@ -106,6 +107,12 @@ function CheckoutPage() {
     try {
       const r = await gerarPix({ data: { plano, forma: "pix", utm: lerUtmSalvas() } });
       setPix(r as Pix);
+      // Cobrança Pix realmente gerada = início de checkout.
+      void rastrearMeta("InitiateCheckout", {
+        value: (r as Pix).valor ?? venda?.preco ?? null,
+        plano,
+        periodo: "pix",
+      });
       if ((r as Pix).pago) setConfirmado(true);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Não foi possível gerar a cobrança Pix.";
@@ -167,6 +174,12 @@ function CheckoutPage() {
     setErro(null);
     try {
       const { url } = await checkoutCartao({ data: { plano, forma: "cartao", utm: lerUtmSalvas() } });
+      // Link de pagamento criado = início de checkout no cartão.
+      await rastrearMeta("InitiateCheckout", {
+        value: venda?.preco ?? null,
+        plano,
+        periodo: "cartao",
+      });
       window.location.href = url;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Não foi possível abrir o pagamento.";
