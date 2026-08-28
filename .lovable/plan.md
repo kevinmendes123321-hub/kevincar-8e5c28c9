@@ -22,20 +22,24 @@ Nada disso muda de comportamento: apenas ganham uma chamada extra de rastreament
 | InitiateCheckout | Pixel + CAPI | Criação real da cobrança (Pix e cartão) |
 | Purchase | Somente CAPI | Webhook do Asaas, no ponto de pagamento confirmado |
 
-Purchase envia `value` (valor real cobrado), `currency: BRL`, plano e período (mensal/trimestral/semestral/anual) como `content_name`/`content_ids`.
+Purchase envia `value` (valor real recebido), `currency: BRL`, plano e período (mensal/trimestral/semestral/anual) em `content_name`/`content_ids`, e o identificador da cobrança do Asaas em `order_id`.
 
 ## Deduplicação
 
-Cada evento com dupla origem recebe um `event_id` único gerado no navegador e enviado junto à server function; Pixel e CAPI usam o mesmo `event_id` e o mesmo `event_name`. Purchase é só CAPI (não existe navegador no webhook), com `event_id` derivado do ID da cobrança do Asaas — o que também impede duplicidade em reenvios do webhook.
+CompleteRegistration, StartTrial e InitiateCheckout: o `event_id` é gerado **uma única vez no navegador** e enviado até a server function. Pixel e CAPI recebem exatamente o mesmo `event_name` e o mesmo `event_id`. O backend nunca gera `event_id` novo para esses eventos, e cada evento tem o seu próprio.
+
+Purchase é só CAPI (não existe navegador no webhook), com `event_id` determinístico derivado do ID da cobrança/pagamento do Asaas — impedindo duplicidade em reenvios do webhook. Nunca é disparado por página de sucesso ou retorno de checkout.
 
 ## Dados de correspondência
 
-CAPI envia apenas: e-mail, telefone, nome, CPF/CNPJ (todos normalizados e com hash SHA-256), mais IP, user agent, `fbp` e `fbc` em texto puro (exigido pela Meta). Nenhuma senha, token, dado de cartão ou informação sensível.
+CAPI envia apenas: e-mail, telefone e nome (normalizados e com hash SHA-256), `external_id` = ID interno da organização (também com hash), mais IP, user agent, `fbp` e `fbc` em texto puro (formato exigido pela Meta).
+
+**CPF/CNPJ nunca são enviados à Meta**, nem com hash. Nenhuma senha, token, dado de cartão ou informação sensível.
 
 ## Segurança
 
 - `META_PIXEL_ID` é público (constante/variável VITE, igual à Utmify).
-- `META_CAPI_ACCESS_TOKEN` fica exclusivamente como secret do backend, lido dentro do handler. Nunca no bundle, no repositório ou em arquivo público.
+- `META_CAPI_ACCESS_TOKEN` fica exclusivamente como secret do backend, lido dentro do handler. Nunca em variável `VITE_`, nunca no bundle, no repositório, em arquivo público, nem retornado em qualquer resposta da API.
 
 ## Arquivos alterados
 
