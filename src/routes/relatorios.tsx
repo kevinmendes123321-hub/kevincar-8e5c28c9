@@ -90,7 +90,7 @@ function RelatoriosPage() {
   const [fim, setFim] = useState(format(hoje, "yyyy-MM-dd"));
 
   const { data: org } = useOrganizacao();
-  const { temRecurso, pode } = useAcesso();
+  const { temRecurso, pode, contexto } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
   const avancado = temRecurso("financeiro_avancado");
   const orgId = (contexto as any)?.organization_id as string | null | undefined;
