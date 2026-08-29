@@ -310,7 +310,7 @@ function Dashboard() {
     return listaOS
       .filter((l) => l.data === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
-  }, [lancamentos, hojeISO]);
+  }, [listaOS, hojeISO]);
 
 
 
@@ -339,7 +339,7 @@ function Dashboard() {
       return !!date && isWithinInterval(date, faixa);
     });
     return calcularResumo(os, itensFin, desp);
-  }, [lancamentos, itensFin, despesasTodas, hoje]);
+  }, [listaOS, itensFin, despesasTodas, hoje]);
 
   const mesAtualResumo = useMemo(() => {
     const faixa = { start: startOfMonth(hoje), end: endOfMonth(hoje) };
@@ -352,7 +352,7 @@ function Dashboard() {
       return !!date && isWithinInterval(date, faixa);
     });
     return calcularResumo(os, itensFin, desp);
-  }, [lancamentos, itensFin, despesasTodas, hoje]);
+  }, [listaOS, itensFin, despesasTodas, hoje]);
 
   const meta = Number(organizacao?.meta_faturamento_mensal ?? 0);
   const varFaturamento = variacao(mesAtualResumo.faturamento, mesPassado.faturamento);
