@@ -162,14 +162,16 @@ function EquipePage() {
 
   const podeFinanceiro = pode("financeiro.ver");
   const { data: osPorResponsavel = new Map<string, { qtd: number; total: number }>() } = useQuery({
-    enabled: podeFinanceiro,
-    queryKey: ["os-por-responsavel"],
+    enabled: podeFinanceiro && !!orgId,
+    queryKey: ["os-por-responsavel", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamentos")
         .select("responsavel_id, valor, valor_scanner, status")
+        .eq("organization_id", orgId!)
         .not("responsavel_id", "is", null);
       if (error) throw error;
+
       const mapa = new Map<string, { qtd: number; total: number }>();
       for (const l of (data ?? []) as {
         responsavel_id: string;
