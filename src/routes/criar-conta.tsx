@@ -275,6 +275,7 @@ function CriarConta() {
     if (form.cidade.trim().length < 2) return setErro("Informe a cidade.");
     if (!form.uf) return setErro("Selecione a UF.");
 
+    void rastrearMeta("RegistrationStepCompleted", { step: 2 });
     setEtapa(3);
   }
 
