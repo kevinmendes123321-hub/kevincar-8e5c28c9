@@ -132,33 +132,37 @@ function Dashboard() {
 
   const { temRecurso, contexto, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
 
   useRealtimeLancamentos();
 
   const { data: lancamentos = [], isLoading: carregandoLancamentos } = useQuery({
-    queryKey: ["lancamentos", podeFinanceiro],
+    enabled: !!orgId,
+    queryKey: ["lancamentos", podeFinanceiro, orgId],
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
-        .select("*");
+        .select("*")
+        .eq("organization_id", orgId);
       if (error) throw error;
       return completarOS((data ?? []) as any[]) as any[];
     },
   });
 
   const { data: itensFin = [], isLoading: carregandoItens } = useQuery({
-    enabled: podeFinanceiro,
+    enabled: podeFinanceiro && !!orgId,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    queryKey: ["lancamento-itens-todos"],
+    queryKey: ["lancamento-itens-todos", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamento_itens")
-        .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario");
+        .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario")
+        .eq("organization_id", orgId!);
       if (error) throw error;
       return (data ?? []) as unknown as ItemFinanceiro[];
     },
@@ -168,17 +172,21 @@ function Dashboard() {
   const financeiroAvancado = temRecurso("financeiro_avancado");
 
   const { data: despesasTodas = [], isLoading: carregandoDespesas } = useQuery({
-    enabled: financeiroAvancado && podeFinanceiro,
-    queryKey: ["despesas"],
+    enabled: financeiroAvancado && podeFinanceiro && !!orgId,
+    queryKey: ["despesas", orgId],
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data, error } = await supabase.from("despesas").select("*");
+      const { data, error } = await supabase
+        .from("despesas")
+        .select("*")
+        .eq("organization_id", orgId!);
       if (error) throw error;
       return (data ?? []) as unknown as Despesa[];
     },
   });
+
 
 
   const { data: organizacao, isLoading: carregandoOrganizacao } = useOrganizacao();

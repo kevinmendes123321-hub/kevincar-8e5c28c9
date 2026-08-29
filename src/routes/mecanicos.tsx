@@ -66,18 +66,23 @@ function EquipePage() {
   const [acessoAberto, setAcessoAberto] = useState(false);
   const [acessoAlvo, setAcessoAlvo] = useState<FuncionarioRow | null>(null);
 
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+
   const { data: funcionarios = [], isLoading } = useQuery({
-    queryKey: ["funcionarios"],
+    enabled: !!orgId,
+    queryKey: ["funcionarios", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("funcionarios")
         .select("id, nome, funcao, telefone, email, ativo, user_id, created_at")
+        .eq("organization_id", orgId!)
         .order("ativo", { ascending: false })
         .order("nome");
       if (error) throw error;
       return (data ?? []) as FuncionarioRow[];
     },
   });
+
 
   const carregarMembros = useServerFn(listarMembrosOrg);
   const { data: membros = [] } = useQuery({
@@ -157,14 +162,16 @@ function EquipePage() {
 
   const podeFinanceiro = pode("financeiro.ver");
   const { data: osPorResponsavel = new Map<string, { qtd: number; total: number }>() } = useQuery({
-    enabled: podeFinanceiro,
-    queryKey: ["os-por-responsavel"],
+    enabled: podeFinanceiro && !!orgId,
+    queryKey: ["os-por-responsavel", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamentos")
         .select("responsavel_id, valor, valor_scanner, status")
+        .eq("organization_id", orgId!)
         .not("responsavel_id", "is", null);
       if (error) throw error;
+
       const mapa = new Map<string, { qtd: number; total: number }>();
       for (const l of (data ?? []) as {
         responsavel_id: string;

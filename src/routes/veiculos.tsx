@@ -73,17 +73,22 @@ function VeiculosPage() {
   const [editando, setEditando] = useState<Veiculo | null>(null);
   const [excluindo, setExcluindo] = useState<Veiculo | null>(null);
 
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+
   const { data: veiculos = [], refetch } = useQuery({
-    queryKey: ["veiculos"],
+    enabled: !!orgId,
+    queryKey: ["veiculos", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("veiculos")
         .select("*")
+        .eq("organization_id", orgId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
+
 
   const { data: servicos = [] } = useQuery({
     queryKey: ["servicos-veiculo", detalhe?.id, detalhe?.placa, podeFinanceiro],

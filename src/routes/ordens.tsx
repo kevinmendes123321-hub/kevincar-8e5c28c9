@@ -586,12 +586,16 @@ function ServicosPage() {
   }, [periodo]);
 
 
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+
   const { data: lancamentos = [] } = useQuery({
-    queryKey: ["lancamentos", podeFinanceiro],
+    enabled: !!orgId,
+    queryKey: ["lancamentos", podeFinanceiro, orgId],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
         .select("*")
+        .eq("organization_id", orgId)
         .order("data", { ascending: true });
       if (error) throw error;
       return completarOS((data ?? []) as any[]) as unknown as LancamentoRow[];
@@ -599,16 +603,19 @@ function ServicosPage() {
   });
 
   const { data: clientes = [], refetch: recarregarClientes } = useQuery({
-    queryKey: ["clientes"],
+    enabled: !!orgId,
+    queryKey: ["clientes", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("id, nome, telefone, email, cidade, observacoes, ativo")
+        .eq("organization_id", orgId!)
         .order("nome", { ascending: true });
       if (error) throw error;
       return (data ?? []) as (ClienteBasico & { ativo: boolean })[];
     },
   });
+
 
   const nomesClientes = useMemo(
     () => new Map(clientes.map((c) => [c.id, c.nome])),

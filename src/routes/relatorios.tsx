@@ -90,15 +90,19 @@ function RelatoriosPage() {
   const [fim, setFim] = useState(format(hoje, "yyyy-MM-dd"));
 
   const { data: org } = useOrganizacao();
-  const { temRecurso, pode } = useAcesso();
+  const { temRecurso, pode, contexto } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
   const avancado = temRecurso("financeiro_avancado");
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
 
   const { data: lancamentos = [] } = useQuery({
-    enabled: podeFinanceiro,
-    queryKey: ["lancamentos"],
+    enabled: podeFinanceiro && !!orgId,
+    queryKey: ["lancamentos", orgId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("lancamentos").select("*");
+      const { data, error } = await (supabase as any)
+        .from("lancamentos")
+        .select("*")
+        .eq("organization_id", orgId);
       if (error) throw error;
       return (data ?? []) as unknown as (OsFinanceira & {
         numero: number | null;
@@ -109,37 +113,47 @@ function RelatoriosPage() {
   });
 
   const { data: itens = [] } = useQuery({
-    enabled: podeFinanceiro,
-    queryKey: ["lancamento-itens-todos"],
+    enabled: podeFinanceiro && !!orgId,
+    queryKey: ["lancamento-itens-todos", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamento_itens")
-        .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario");
+        .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario")
+        .eq("organization_id", orgId!);
       if (error) throw error;
       return (data ?? []) as unknown as ItemFinanceiro[];
     },
   });
 
   const { data: despesas = [] } = useQuery({
-    enabled: avancado && podeFinanceiro,
-    queryKey: ["despesas"],
+    enabled: avancado && podeFinanceiro && !!orgId,
+    queryKey: ["despesas", orgId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("despesas").select("*").order("data", {
-        ascending: false,
-      });
+      const { data, error } = await supabase
+        .from("despesas")
+        .select("*")
+        .eq("organization_id", orgId!)
+        .order("data", {
+          ascending: false,
+        });
       if (error) throw error;
       return (data ?? []) as unknown as Despesa[];
     },
   });
 
   const { data: clientes = [] } = useQuery({
-    queryKey: ["clientes"],
+    enabled: !!orgId,
+    queryKey: ["clientes", orgId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("clientes").select("id, nome, telefone");
+      const { data, error } = await supabase
+        .from("clientes")
+        .select("id, nome, telefone")
+        .eq("organization_id", orgId!);
       if (error) throw error;
       return data ?? [];
     },
   });
+
 
   const de = parseISODate(inicio) ?? startOfMonth(hoje);
   const ate = parseISODate(fim) ?? hoje;
