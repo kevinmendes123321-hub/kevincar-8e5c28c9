@@ -1015,6 +1015,7 @@ function ServicosPage() {
     const doBanco: Item[] = lancamentos.map((l) => {
       const [ano, m, d] = l.data.split("-");
       const scanner = Number(l.valor_scanner ?? 0);
+      const valorTotal = totalOS(l);
       return {
         id: `db-${l.id}`,
         dbId: l.id,
@@ -1030,7 +1031,8 @@ function ServicosPage() {
         usouScanner: Boolean(l.usou_scanner),
         valorScanner: scanner,
         tipo: "Serviço" as Item["tipo"],
-        valor: Number(l.valor) + scanner,
+        valor: valorTotal,
+        recebido: recebidoOS(l, valorTotal),
         situacao_pagamento: l.situacao_pagamento,
         status: l.status,
         responsavel: l.responsavel_id ? (nomesEquipe.get(l.responsavel_id) ?? "") : "",
@@ -1045,8 +1047,8 @@ function ServicosPage() {
         return (b.numero ?? 0) - (a.numero ?? 0);
       })
       .filter((i) => {
-        if (filtro === "pagos") return i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia";
-        if (filtro === "pendentes") return !(i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia");
+        if (filtro === "pagos") return SITUACOES_QUITADAS.includes(i.situacao_pagamento);
+        if (filtro === "pendentes") return !SITUACOES_QUITADAS.includes(i.situacao_pagamento);
         return true;
       });
 
@@ -1056,8 +1058,8 @@ function ServicosPage() {
 
 
   const total = dados.reduce((s, i) => s + i.valor, 0);
-  const recebido = dados.filter((i) => i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia").reduce((s, i) => s + i.valor, 0);
-  const pendente = total - recebido;
+  const recebido = dados.reduce((s, i) => s + i.recebido, 0);
+  const pendente = dados.reduce((s, i) => s + Math.max(i.valor - i.recebido, 0), 0);
 
   // Cálculos para variações e sparklines
   const dadosPassados = useMemo(() => {
@@ -1070,9 +1072,10 @@ function ServicosPage() {
     return lancamentos
       .map((l) => {
         const [ano, m, d] = l.data.split("-");
-        const scanner = Number(l.valor_scanner ?? 0);
+        const valorTotal = totalOS(l);
         return {
-          valor: Number(l.valor) + scanner,
+          valor: valorTotal,
+          recebido: recebidoOS(l, valorTotal),
           situacao_pagamento: l.situacao_pagamento,
           date: parseDiaMes(`${d}/${m}`, Number(ano)),
         };
@@ -1081,8 +1084,9 @@ function ServicosPage() {
   }, [lancamentos, range]);
 
   const totalPassado = dadosPassados.reduce((s, i) => s + i.valor, 0);
-  const recebidoPassado = dadosPassados.filter((i) => i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia").reduce((s, i) => s + i.valor, 0);
-  const pendentePassado = totalPassado - recebidoPassado;
+  const recebidoPassado = dadosPassados.reduce((s, i) => s + i.recebido, 0);
+  const pendentePassado = dadosPassados.reduce((s, i) => s + Math.max(i.valor - i.recebido, 0), 0);
+
   const servicosPassado = dadosPassados.length;
 
   const variacao = (atual: number, passado: number) => {
