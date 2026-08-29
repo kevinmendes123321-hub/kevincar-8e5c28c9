@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://xn--gestorpr-d5a.com";
+import { MARCA } from "@/lib/marca";
+
+const BASE_URL = MARCA.siteUrl;
 
 interface SitemapEntry {
   path: string;

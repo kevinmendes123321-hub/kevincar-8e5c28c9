@@ -62,7 +62,7 @@ Esse estilo ficará muito profissional e combinará perfeitamente com a identida
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://kevincar.lovable.app
+**Live app**: https://www.meugestorpro.com
 
 ## Build with Lovable
 
