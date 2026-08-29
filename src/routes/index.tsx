@@ -150,7 +150,7 @@ function Dashboard() {
         .select("*")
         .eq("organization_id", orgId);
       if (error) throw error;
-      return completarOS((data ?? []) as any[]) as any[];
+      return completarOS((Array.isArray(data) ? data : []) as any[]) as any[];
     },
   });
 
@@ -225,14 +225,19 @@ function Dashboard() {
   }, [inicio, fim, mostrarTudo, hoje]);
 
 
+  const listaOS = useMemo(
+    () => (Array.isArray(lancamentos) ? lancamentos : []),
+    [lancamentos],
+  );
+
   const dbFiltrados = useMemo(() => {
-    if (!range) return lancamentos;
-    return lancamentos.filter((l) => {
+    if (!range) return listaOS;
+    return listaOS.filter((l) => {
       const date = parseISODate(l.data);
       if (!date) return false;
       return isWithinInterval(date, range);
     });
-  }, [lancamentos, range]);
+  }, [listaOS, range]);
 
   const faturamentoMensal = useMemo(() => {
     const meses: { dia: string; valor: number }[] = [];
@@ -302,10 +307,10 @@ function Dashboard() {
   }, [dbFiltrados]);
 
   const faturadoHoje = useMemo(() => {
-    return lancamentos
+    return listaOS
       .filter((l) => l.data === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
-  }, [lancamentos, hojeISO]);
+  }, [listaOS, hojeISO]);
 
 
 
@@ -325,7 +330,7 @@ function Dashboard() {
   const mesPassado = useMemo(() => {
     const ref = subMonths(hoje, 1);
     const faixa = { start: startOfMonth(ref), end: endOfMonth(ref) };
-    const os = lancamentos.filter((l) => {
+    const os = listaOS.filter((l) => {
       const d = parseISODate(l.data);
       return !!d && isWithinInterval(d, faixa);
     });
@@ -334,11 +339,11 @@ function Dashboard() {
       return !!date && isWithinInterval(date, faixa);
     });
     return calcularResumo(os, itensFin, desp);
-  }, [lancamentos, itensFin, despesasTodas, hoje]);
+  }, [listaOS, itensFin, despesasTodas, hoje]);
 
   const mesAtualResumo = useMemo(() => {
     const faixa = { start: startOfMonth(hoje), end: endOfMonth(hoje) };
-    const os = lancamentos.filter((l) => {
+    const os = listaOS.filter((l) => {
       const d = parseISODate(l.data);
       return !!d && isWithinInterval(d, faixa);
     });
@@ -347,7 +352,7 @@ function Dashboard() {
       return !!date && isWithinInterval(date, faixa);
     });
     return calcularResumo(os, itensFin, desp);
-  }, [lancamentos, itensFin, despesasTodas, hoje]);
+  }, [listaOS, itensFin, despesasTodas, hoje]);
 
   const meta = Number(organizacao?.meta_faturamento_mensal ?? 0);
   const varFaturamento = variacao(mesAtualResumo.faturamento, mesPassado.faturamento);
