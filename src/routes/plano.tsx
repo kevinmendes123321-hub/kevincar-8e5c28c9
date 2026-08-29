@@ -190,6 +190,12 @@ function PlanoPage() {
         
         if (completo) {
           setEtapaCheckout("cartao");
+          // Cartão escolhido e formulário de pagamento aberto.
+          void rastrearMeta("AddPaymentInfo", {
+            plano: planoEmCheckout,
+            periodo,
+            value: valorPlano(planoEmCheckout),
+          });
         } else {
           setEtapaCheckout("dados-basicos");
           const labels = {
