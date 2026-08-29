@@ -2227,51 +2227,8 @@ function ServicosPage() {
             )}
           </div>
 
-          <div className="mt-3 border border-warning/40 bg-warning/5 p-3 text-xs text-foreground" role="status">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold">Diagnóstico temporário da consulta</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Organização: <span className="font-mono text-foreground">{orgId ?? "indisponível"}</span>
-                  </p>
-                  <p className="text-muted-foreground">
-                    Fonte: <span className="font-mono text-foreground">{origemConsultada}</span> · financeiro: {podeFinanceiro ? "sim" : "não"}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Estado: {buscandoLancamentos ? "atualizando" : falhouLancamentos ? "erro" : carregouLancamentos ? "sucesso" : "aguardando"}
-                    {lancamentosAtualizadosEm > 0 ? ` · ${new Date(lancamentosAtualizadosEm).toLocaleTimeString("pt-BR")}` : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!orgId || buscandoLancamentos}
-                  onClick={() => void atualizarDiagnostico()}
-                >
-                  {buscandoLancamentos && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Atualizar diagnóstico
-                </Button>
-              </div>
 
-              <p className="mt-3 font-mono text-muted-foreground">
-                Backend {etapasDiagnostico.respostaBruta} → completarOS {etapasDiagnostico.aposCompletarOS} → período/pagamento {etapasDiagnostico.aposPeriodoPagamento} → busca/status {etapasDiagnostico.aposBuscaStatus} → tabela {etapasDiagnostico.tabela}
-              </p>
-              <p className="mt-1 text-muted-foreground">
-                Filtros no backend: somente organization_id. Sem filtro de data, limite ou paginação.
-              </p>
-              {falhouLancamentos && (
-                <p className="mt-2 text-destructive">
-                  Erro: {erroLancamentos instanceof Error ? erroLancamentos.message : "falha desconhecida"}
-                </p>
-              )}
-              <details className="mt-2">
-                <summary className="cursor-pointer font-medium">OS criadas de 25 a 28/08 ({resultadoLancamentos?.recorteSeguro.length ?? 0})</summary>
-                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-[11px]">
-                  {JSON.stringify(resultadoLancamentos?.recorteSeguro ?? [], null, 2)}
-                </pre>
-              </details>
-          </div>
+
 
           <div className="mt-3 overflow-x-auto">
             <Table className="relative min-w-[1000px]">
