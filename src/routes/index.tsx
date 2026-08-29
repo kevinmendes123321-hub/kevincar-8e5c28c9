@@ -44,6 +44,8 @@ import { dataHojeSP } from "@/lib/dashboard-cache";
 import { lerPreferencia, gravarPreferencia } from "@/lib/marca";
 import { configSegmento } from "@/lib/segmento-item";
 import { PageHeader } from "@/components/page-header";
+import { EmpresaAtiva } from "@/components/empresa-ativa";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
