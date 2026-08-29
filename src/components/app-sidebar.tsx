@@ -121,6 +121,17 @@ export function AppSidebar() {
   const nomeOficina = contexto?.organizacao_nome ?? "Meu negócio";
   const segmento = (contexto as any)?.organizacao_segmento as string | null | undefined;
   const rotulo = SEGMENTOS.find((s) => s.value === segmento)?.label ?? segmento ?? "Gestão de serviços";
+  const [emailConta, setEmailConta] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (ativo) setEmailConta(data.user?.email ?? null);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const cfgItem = configSegmento(segmento);
 
