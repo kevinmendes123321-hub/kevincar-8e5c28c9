@@ -613,17 +613,17 @@ function ServicosPage() {
   }, [periodo]);
 
 
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
   const origemConsultada = origemOS(podeFinanceiro);
 
   const { data: resultadoLancamentos } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["lancamentos", podeFinanceiro, orgId],
+    enabled: pronto,
+    queryKey: ["lancamentos", podeFinanceiro, escopo],
     queryFn: async () => {
       const { data, error, count } = await (supabase as any)
         .from(origemConsultada)
         .select("*", { count: "exact" })
-        .eq("organization_id", orgId)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("created_at", { ascending: false })
         .order("numero", { ascending: false });
       if (error) throw error;
@@ -640,13 +640,13 @@ function ServicosPage() {
 
 
   const { data: clientes = [], refetch: recarregarClientes } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["clientes", orgId],
+    enabled: pronto,
+    queryKey: ["clientes", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("id, nome, telefone, email, cidade, observacoes, ativo")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("nome", { ascending: true });
       if (error) throw error;
       return (data ?? []) as (ClienteBasico & { ativo: boolean })[];

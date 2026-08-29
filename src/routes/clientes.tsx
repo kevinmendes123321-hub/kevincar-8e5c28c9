@@ -65,16 +65,16 @@ function ClientesPage() {
   const [mostrarInativos, setMostrarInativos] = useState(false);
 
   const { contexto } = useAcesso();
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
 
   const { data: clientes = [], refetch, isLoading } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["clientes", orgId],
+    enabled: pronto,
+    queryKey: ["clientes", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("*")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Cliente[];

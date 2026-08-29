@@ -88,15 +88,15 @@ export const SUGESTOES: Record<TipoNegocio, { nome: string; categoria: string }[
 
 export function useServicosCatalogo(apenasAtivos = true) {
   const { contexto } = useAcesso();
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
   return useQuery({
-    queryKey: ["servicos-catalogo", orgId],
-    enabled: !!orgId,
+    queryKey: ["servicos-catalogo", escopo],
+    enabled: pronto,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("servicos_catalogo")
         .select("id, nome, categoria, descricao, valor_padrao, tempo_estimado_min, ativo")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("nome");
       if (error) throw error;
       return (data ?? []) as ServicoCatalogo[];

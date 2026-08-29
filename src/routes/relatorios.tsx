@@ -93,16 +93,16 @@ function RelatoriosPage() {
   const { temRecurso, pode, contexto } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
   const avancado = temRecurso("financeiro_avancado");
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
 
   const { data: lancamentos = [] } = useQuery({
-    enabled: podeFinanceiro && !!orgId,
-    queryKey: ["lancamentos", orgId],
+    enabled: podeFinanceiro && pronto,
+    queryKey: ["lancamentos", escopo],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("lancamentos")
         .select("*")
-        .eq("organization_id", orgId);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return (data ?? []) as unknown as (OsFinanceira & {
         numero: number | null;
@@ -113,26 +113,26 @@ function RelatoriosPage() {
   });
 
   const { data: itens = [] } = useQuery({
-    enabled: podeFinanceiro && !!orgId,
-    queryKey: ["lancamento-itens-todos", orgId],
+    enabled: podeFinanceiro && pronto,
+    queryKey: ["lancamento-itens-todos", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamento_itens")
         .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario")
-        .eq("organization_id", orgId!);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return (data ?? []) as unknown as ItemFinanceiro[];
     },
   });
 
   const { data: despesas = [] } = useQuery({
-    enabled: avancado && podeFinanceiro && !!orgId,
-    queryKey: ["despesas", orgId],
+    enabled: avancado && podeFinanceiro && pronto,
+    queryKey: ["despesas", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("despesas")
         .select("*")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("data", {
           ascending: false,
         });
@@ -142,13 +142,13 @@ function RelatoriosPage() {
   });
 
   const { data: clientes = [] } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["clientes", orgId],
+    enabled: pronto,
+    queryKey: ["clientes", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("id, nome, telefone")
-        .eq("organization_id", orgId!);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return data ?? [];
     },

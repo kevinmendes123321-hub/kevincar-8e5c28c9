@@ -134,13 +134,13 @@ function Dashboard() {
 
   const { temRecurso, contexto, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
 
   useRealtimeLancamentos();
 
   const { data: lancamentos = [], isLoading: carregandoLancamentos } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["lancamentos", podeFinanceiro, orgId],
+    enabled: pronto,
+    queryKey: ["lancamentos", podeFinanceiro, escopo],
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -148,23 +148,23 @@ function Dashboard() {
       const { data, error } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
         .select("*")
-        .eq("organization_id", orgId);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return completarOS((Array.isArray(data) ? data : []) as any[]) as any[];
     },
   });
 
   const { data: itensFin = [], isLoading: carregandoItens } = useQuery({
-    enabled: podeFinanceiro && !!orgId,
+    enabled: podeFinanceiro && pronto,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    queryKey: ["lancamento-itens-todos", orgId],
+    queryKey: ["lancamento-itens-todos", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lancamento_itens")
         .select("lancamento_id, nome, tipo, valor, quantidade, custo_unitario")
-        .eq("organization_id", orgId!);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return (data ?? []) as unknown as ItemFinanceiro[];
     },
@@ -174,8 +174,8 @@ function Dashboard() {
   const financeiroAvancado = temRecurso("financeiro_avancado");
 
   const { data: despesasTodas = [], isLoading: carregandoDespesas } = useQuery({
-    enabled: financeiroAvancado && podeFinanceiro && !!orgId,
-    queryKey: ["despesas", orgId],
+    enabled: financeiroAvancado && podeFinanceiro && pronto,
+    queryKey: ["despesas", escopo],
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -183,7 +183,7 @@ function Dashboard() {
       const { data, error } = await supabase
         .from("despesas")
         .select("*")
-        .eq("organization_id", orgId!);
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId);
       if (error) throw error;
       return (data ?? []) as unknown as Despesa[];
     },

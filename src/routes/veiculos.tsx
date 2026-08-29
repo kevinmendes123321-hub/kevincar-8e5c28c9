@@ -73,16 +73,16 @@ function VeiculosPage() {
   const [editando, setEditando] = useState<Veiculo | null>(null);
   const [excluindo, setExcluindo] = useState<Veiculo | null>(null);
 
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
 
   const { data: veiculos = [], refetch } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["veiculos", orgId],
+    enabled: pronto,
+    queryKey: ["veiculos", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("veiculos")
         .select("*")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
