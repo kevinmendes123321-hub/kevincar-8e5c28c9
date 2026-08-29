@@ -307,17 +307,14 @@ function CriarConta() {
           utm: lerUtmSalvas() as Record<string, string>,
         },
       });
-      // Rastreamento Meta: só depois da conta realmente criada (o teste
-      // grátis é ativado no mesmo momento). Nunca interrompe o cadastro.
+      // Rastreamento Meta: só depois da conta e da organização realmente
+      // criadas no banco. Nunca interrompe o cadastro.
+      void rastrearMeta("RegistrationStepCompleted", { step: 3 });
       void rastrearMeta("CompleteRegistration", {
         email: form.email.trim(),
         telefone: normalizarTelefoneEntrada(form.telefone) || null,
         nome: form.nome.trim(),
-      });
-      void rastrearMeta("StartTrial", {
-        email: form.email.trim(),
-        telefone: normalizarTelefoneEntrada(form.telefone) || null,
-        nome: form.nome.trim(),
+        contentName: "Teste grátis Gestor Pro",
       });
 
       const { error } = await supabase.auth.signInWithPassword({
