@@ -4,15 +4,21 @@
  * O event_id é criado UMA única vez aqui (no navegador) e usado tanto no
  * Pixel quanto na Conversions API. O backend nunca gera outro id para estes
  * eventos. Falhas de rastreamento nunca interrompem o fluxo do usuário.
+ *
+ * Nenhum dado pessoal vai nos parâmetros do evento. Nome, e-mail e telefone
+ * só seguem no campo de correspondência da CAPI, com hash SHA-256.
  */
 
-import { dadosNavegadorMeta, dispararPixel, novoEventId, type EventoMeta } from "@/lib/meta-pixel";
+import {
+  dadosNavegadorMeta,
+  dispararPixel,
+  novoEventId,
+  primeiraVezNaSessao,
+  type EventoMeta,
+} from "@/lib/meta-pixel";
 import { rastrearEventoMeta } from "@/lib/meta-capi.functions";
 
-type EventoDuplo = Extract<
-  EventoMeta,
-  "CompleteRegistration" | "StartTrial" | "InitiateCheckout"
->;
+type EventoDuplo = Exclude<EventoMeta, "PageView" | "ViewContent" | "Purchase">;
 
 export type DadosEventoMeta = {
   email?: string | null;
@@ -23,12 +29,19 @@ export type DadosEventoMeta = {
   value?: number | null;
   plano?: string | null;
   periodo?: string | null;
+  /** Etapa do cadastro (1, 2 ou 3). */
+  step?: number | null;
+  contentName?: string | null;
+  /** Dispara no máximo uma vez por sessão com esta chave. */
+  umaVezPorSessao?: string | null;
 };
 
 export async function rastrearMeta(
   evento: EventoDuplo,
   dados: DadosEventoMeta = {},
 ): Promise<void> {
+  if (dados.umaVezPorSessao && !primeiraVezNaSessao(dados.umaVezPorSessao)) return;
+
   const eventId = novoEventId();
   const { fbp, fbc } = dadosNavegadorMeta();
 
@@ -37,10 +50,17 @@ export async function rastrearMeta(
     parametros["value"] = dados.value;
     parametros["currency"] = "BRL";
   }
+  if (typeof dados.step === "number") parametros["step"] = dados.step;
+  if (dados.contentName) parametros["content_name"] = dados.contentName;
   if (dados.plano) {
-    parametros["content_name"] = `Gestor Pro ${dados.plano}${dados.periodo ? ` (${dados.periodo})` : ""}`;
+    if (!dados.contentName) {
+      parametros["content_name"] =
+        `Gestor Pro ${dados.plano}${dados.periodo ? ` (${dados.periodo})` : ""}`;
+    }
     parametros["content_ids"] = [`${dados.plano}${dados.periodo ? `_${dados.periodo}` : ""}`];
     parametros["content_type"] = "product";
+    parametros["plano"] = dados.plano;
+    if (dados.periodo) parametros["periodo"] = dados.periodo;
   }
 
   dispararPixel(evento, eventId, parametros);
@@ -60,6 +80,8 @@ export async function rastrearMeta(
         value: dados.value ?? null,
         plano: dados.plano ?? null,
         periodo: dados.periodo ?? null,
+        step: dados.step ?? null,
+        contentName: dados.contentName ?? null,
       },
     });
   } catch (e) {
