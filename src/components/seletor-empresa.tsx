@@ -21,7 +21,7 @@ export function SeletorEmpresa({ className }: { className?: string }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
       <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <Select value={escopo ?? undefined} onValueChange={definirEscopo}>
+      <Select {...(escopo ? { value: escopo } : {})} onValueChange={definirEscopo}>
         <SelectTrigger className="h-9 w-full min-w-0 text-xs" aria-label="Empresa em visualização">
           <SelectValue placeholder="Selecionar empresa" />
         </SelectTrigger>
