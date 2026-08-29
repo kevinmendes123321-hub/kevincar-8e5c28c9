@@ -47,4 +47,4 @@ Sem migração de banco, exceto (se necessário) uma coluna simples de controle 
 
 ## Validação
 
-Com o `test_event_code` já configurado (TEST95465), percorro no navegador: landing → clique em criar conta → 3 etapas → cadastro concluído → página de planos → escolha de plano → escolha de Pix, e confirmo em Eventos de Teste quais eventos chegaram pelo Pixel, quais pela CAPI e quais foram deduplicados. Purchase é confirmado pelo log do webhook (não dá para simular pagamento real).
+Atualizo o `test_event_code` para **TEST72986** e percorro no navegador: landing → clique em criar conta → 3 etapas → cadastro concluído → página de planos → escolha de plano → escolha de Pix, confirmando em Eventos de Teste quais eventos chegaram pelo Pixel, quais pela CAPI e quais foram deduplicados. Purchase é confirmado pelo log do webhook (não dá para simular pagamento real).
