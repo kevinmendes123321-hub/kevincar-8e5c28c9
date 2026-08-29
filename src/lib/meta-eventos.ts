@@ -95,7 +95,7 @@ export async function rastrearMeta(
         email: dados.email ?? null,
         telefone: dados.telefone ?? null,
         nome: dados.nome ?? null,
-        externalId: dados.externalId ?? null,
+        externalId,
         value: dados.value ?? null,
         plano: dados.plano ?? null,
         periodo: dados.periodo ?? null,
