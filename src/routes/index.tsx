@@ -150,7 +150,7 @@ function Dashboard() {
         .select("*")
         .eq("organization_id", orgId);
       if (error) throw error;
-      return completarOS((data ?? []) as any[]) as any[];
+      return completarOS((Array.isArray(data) ? data : []) as any[]) as any[];
     },
   });
 
@@ -225,14 +225,19 @@ function Dashboard() {
   }, [inicio, fim, mostrarTudo, hoje]);
 
 
+  const listaOS = useMemo(
+    () => (Array.isArray(lancamentos) ? lancamentos : []),
+    [lancamentos],
+  );
+
   const dbFiltrados = useMemo(() => {
-    if (!range) return lancamentos;
-    return lancamentos.filter((l) => {
+    if (!range) return listaOS;
+    return listaOS.filter((l) => {
       const date = parseISODate(l.data);
       if (!date) return false;
       return isWithinInterval(date, range);
     });
-  }, [lancamentos, range]);
+  }, [listaOS, range]);
 
   const faturamentoMensal = useMemo(() => {
     const meses: { dia: string; valor: number }[] = [];
