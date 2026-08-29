@@ -1,54 +1,64 @@
-# Manter o domínio na Vercel e sincronizar com a versão atual
+# Migrar o banco para uma conta Supabase própria
 
-## O que está acontecendo
+Objetivo: levar todo o Gestor Pro (estrutura, dados, usuários, arquivos) para um projeto Supabase criado por você, com acesso total ao painel deles, e passar o site da Vercel a usar esse projeto.
 
-O banco está correto: **Meu Negócio** e **Kevin car** estão com assinatura `ativa`, plano `premium`, válidas até **28/09/2026**. Nenhuma está vencida de verdade.
+## Aviso importante antes de começar
 
-O problema é de publicação. O preview da Lovable serve o código atual; `meugestorpro.com` e `www.meugestorpro.com` são servidos pela Vercel a partir de um código antigo, e o bundle do `www` traz uma chave pública diferente da deste backend. Por isso lá aparece "assinatura vencida", dashboard zerado e "Sem empresa ativa".
+O ambiente de preview aqui dentro da Lovable continuará ligado ao banco atual — não é possível desligar isso. Na prática o site em produção (Vercel + seu domínio) passa a usar o Supabase novo, e o preview aqui vira apenas ambiente de teste do código, com dados separados. Se você quiser um só banco em tudo, o caminho é usar somente a Vercel como ambiente real.
 
-Enquanto a Vercel não construir o código atual com as variáveis certas, nada que eu alterar aqui vai aparecer no domínio.
+Nada é apagado do banco atual: a migração é uma cópia. O banco de hoje fica intacto como reserva.
 
-## Passos (feitos por você, nos painéis)
+## Etapas
 
-### 1. Ligar este projeto ao GitHub
-No editor da Lovable: **+ → GitHub → Connect project**, autorizar e criar o repositório. Hoje o projeto não tem repositório GitHub conectado, então a Vercel está construindo um código antigo de outra origem.
+### 1. Você cria o projeto no Supabase
+Conta própria, região Brasil (São Paulo), plano à sua escolha. Guarde a senha do banco. Depois me passe apenas a URL do projeto e a chave publicável; a service role e a senha ficam com você, cadastradas direto na Vercel.
 
-### 2. Apontar a Vercel para esse repositório
-Em Project Settings → Git da Vercel, conectar o repositório recém-criado e definir a branch `main` como produção.
+### 2. Eu gero o pacote de migração
+Um ZIP para download com:
+- `01-schema.sql` — tipos (enums), 30 tabelas, chaves, índices e constraints;
+- `02-funcoes-triggers.sql` — as 34 funções e todos os triggers atuais;
+- `03-grants-rls.sql` — RLS e todas as políticas, incluindo isolamento por empresa e super-admin;
+- `04-auth-usuarios.sql` — usuários de autenticação com o mesmo `id`, e-mail e senha (hash preservado, ninguém precisa trocar de senha);
+- `dados/` — um CSV por tabela, com a contagem conferida contra o banco atual;
+- `05-importar.sql` — importa os CSVs na ordem correta de dependências;
+- `06-conferencia.sql` — compara contagem por tabela e por organização antes/depois;
+- `LEIA-ME.md` — passo a passo no SQL Editor do Supabase novo.
 
-### 3. Conferir as variáveis (Production e Preview)
+### 3. Você executa o pacote no projeto novo
+Na ordem: schema → funções/triggers → grants/RLS → usuários → dados → conferência. Eu acompanho e corrijo qualquer erro que aparecer.
 
-| Variável | Valor |
+### 4. Arquivos do Storage
+O bucket privado `emergencia` é recriado no projeto novo com as mesmas políticas. Os arquivos existentes são copiados e eu confirmo a contagem.
+
+### 5. Trocar as variáveis na Vercel
+Em Production e Preview, apontando para o projeto novo:
+
+| Variável | Origem |
 |---|---|
-| `VITE_SUPABASE_URL` | `https://dmzlqikfqlclsrtgovok.supabase.co` |
-| `SUPABASE_URL` | `https://dmzlqikfqlclsrtgovok.supabase.co` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT` |
-| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT` |
+| `VITE_SUPABASE_URL` / `SUPABASE_URL` | URL do projeto novo |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_PUBLISHABLE_KEY` | chave publicável do projeto novo |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role do projeto novo (só servidor) |
 
-Remover qualquer `VITE_SUPABASE_ANON_KEY` — o app não lê essa variável. Os segredos de servidor (Asaas, Resend, Meta, Turnstile) também precisam existir na Vercel para checkout, e-mails e webhooks funcionarem.
+Os demais segredos (Asaas, Resend, Meta, Turnstile, Utmify, `APP_URL`) permanecem os mesmos. Redeploy sem cache — os valores `VITE_*` só entram no bundle em build novo.
 
-### 4. Redeploy sem cache
-Deployments → ⋯ → Redeploy, **desmarcando** "Use existing build cache". Os valores `VITE_*` são fixados no momento do build; sem rebuild a chave antiga continua no bundle.
+### 6. Ajustes de autenticação no projeto novo
+No painel do Supabase novo: Site URL e Redirect URLs com `https://www.meugestorpro.com` e `https://meugestorpro.com`, e-mail/senha ativo, confirmação de e-mail com a mesma configuração de hoje, e templates de e-mail (o app já envia pelo Resend).
 
-### 5. Unificar raiz e www
-Garantir que `meugestorpro.com` e `www.meugestorpro.com` estejam no mesmo projeto/implantação da Vercel, com um deles como principal e o outro redirecionando. Hoje eles servem bundles diferentes.
+### 7. Conferência final
+Login das duas contas, painel de assinantes, contagem de OS por empresa (Kevin car e Meu Negócio), assinaturas premium ativas até 28/09/2026, Kauã Elétrica em teste, isolamento entre empresas, checkout e webhook do Asaas respondendo no domínio.
 
-### 6. Reapontar integrações
-- Webhook Asaas: `https://www.meugestorpro.com/api/public/asaas-webhook`
-- Turnstile: autorizar `meugestorpro.com` e `www.meugestorpro.com`
+## O que não muda
 
-## O que eu faço aqui
+Nenhum registro é apagado, movido, deduplicado ou tem `organization_id` alterado. Preços, regras de negócio, RLS e isolamento seguem idênticos. Nenhuma alteração no banco atual.
 
-- Criar `.env.example` documentando exatamente as variáveis que o app lê (nenhum segredo, só nomes e o formato), para conferência na Vercel.
-- Depois do seu redeploy, verificar externamente se os dois endereços servem a mesma versão e a chave correta, e reportar as evidências.
+## Detalhes técnicos
 
-## O que não será alterado
+- Exportação por `COPY ... TO STDOUT WITH CSV HEADER`, colunas explícitas, omitindo as colunas geradas `cnpj_digitos` e `cpf_digitos`.
+- Usuários de `auth.users` copiados com `id`, `email`, `encrypted_password`, `email_confirmed_at` e metadados — os `user_id` em `organization_members`, `app_roles` e `funcionarios` continuam válidos.
+- As 67 migrations em `supabase/migrations/` não são reaplicadas uma a uma: o schema é gerado a partir do estado atual do banco, evitando falhas de migrations históricas.
+- Ordem de importação respeitando FKs: `organizations` → `subscriptions`/`plan_features`/`role_permissions` → `clientes`/`funcionarios`/`produtos`/`servicos_catalogo`/`veiculos` → `lancamentos` → `lancamento_itens`/`estoque_movimentacoes`/`os_anexos` → `agendamentos` e demais.
+- Nenhuma chave secreta aparece no chat nem no repositório; service role e senha do banco vão direto por você para a Vercel.
 
-Banco de dados, RLS, isolamento entre empresas, assinaturas, valores, tokens e chaves permanecem intactos. Nenhuma organização será arquivada, reativada ou alterada.
+## Ressalva honesta
 
-## Detalhes técnicos verificados
-
-- `subscriptions`: Meu Negócio (`premium/ativa`, venc. 2026-09-28), Kevin car (`premium/ativa`, venc. 2026-09-28), Kauã Elétrica (`teste` até 2026-09-01).
-- Ambas as contas têm vínculo `owner` ativo em `organization_members`.
-- Navegador lê `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`; servidor lê `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`. Não existe leitura de `*_ANON_KEY` no código.
-- Não existe `vercel.json` no projeto; o build padrão do framework é usado.
+Não tenho acesso ao painel do seu Supabase novo nem ao da Vercel: criar o projeto, rodar os scripts e cadastrar as variáveis são passos manuais seus. Meu papel é gerar o pacote correto, validar as contagens e conferir o resultado depois.
