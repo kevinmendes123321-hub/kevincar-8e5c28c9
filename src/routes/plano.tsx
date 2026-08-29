@@ -29,6 +29,7 @@ import {
 } from "@/lib/periodos";
 import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { lerUtmSalvas } from "@/lib/utmify";
+import { rastrearMeta } from "@/lib/meta-eventos";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { validarCobranca } from "@/lib/cobranca";
 import { useServerFn } from "@tanstack/react-start";
