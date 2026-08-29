@@ -44,6 +44,9 @@ export async function rastrearMeta(
 
   const eventId = novoEventId();
   const { fbp, fbc } = dadosNavegadorMeta();
+  // Identificador anônimo do navegador (não é dado pessoal) — melhora a
+  // correspondência quando ainda não há e-mail nem cookie _fbp.
+  const externalId = dados.externalId ?? idAnonimo();
 
   const parametros: Record<string, unknown> = {};
   if (typeof dados.value === "number") {
