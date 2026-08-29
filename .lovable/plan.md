@@ -1,17 +1,21 @@
-# Migrar o banco para uma conta Supabase própria
+# Copiar o banco atual para o Supabase novo (São Paulo)
 
-Objetivo: levar todo o Gestor Pro (estrutura, dados, usuários, arquivos) para um projeto Supabase criado por você, com acesso total ao painel deles, e passar o site da Vercel a usar esse projeto.
+Objetivo: gerar o pacote completo para copiar o Gestor Pro do banco atual para o projeto `bavkxspszsrwxqiohhlec`, incluindo schema, funções, triggers, RLS, políticas, usuários com os mesmos IDs e senhas, dados de todas as tabelas e arquivos do Storage.
 
-## Aviso importante antes de começar
+**Nesta etapa nada é alterado**: nem o banco atual, nem a Vercel, nem variáveis de ambiente, nem deploy. Só a geração do pacote, o passo a passo e as consultas de conferência. A troca de variáveis (etapa 5) e o redeploy ficam para depois, com sua autorização.
 
-O ambiente de preview aqui dentro da Lovable continuará ligado ao banco atual — não é possível desligar isso. Na prática o site em produção (Vercel + seu domínio) passa a usar o Supabase novo, e o preview aqui vira apenas ambiente de teste do código, com dados separados. Se você quiser um só banco em tudo, o caminho é usar somente a Vercel como ambiente real.
+## Aviso importante
+
+O preview aqui dentro da Lovable continuará ligado ao banco atual — não é possível desligar isso. Depois da virada, o site em produção usa o Supabase novo e o preview vira ambiente de teste com dados separados.
 
 Nada é apagado do banco atual: a migração é uma cópia. O banco de hoje fica intacto como reserva.
 
+
 ## Etapas
 
-### 1. Você cria o projeto no Supabase
-Conta própria, região Brasil (São Paulo), plano à sua escolha. Guarde a senha do banco. Depois me passe apenas a URL do projeto e a chave publicável; a service role e a senha ficam com você, cadastradas direto na Vercel.
+### 1. Projeto novo — já existe
+`bavkxspszsrwxqiohhlec`, região São Paulo, ainda sem uso: confirmei que nenhum dos endereços em produção carrega esse projeto (hoje ambos usam o backend atual). Nada a criar aqui. A service role e a senha do banco ficam só com você — não vão para o chat, para o código nem para o GitHub.
+
 
 ### 2. Eu gero o pacote de migração
 Um ZIP para download com:
@@ -24,14 +28,28 @@ Um ZIP para download com:
 - `06-conferencia.sql` — compara contagem por tabela e por organização antes/depois;
 - `LEIA-ME.md` — passo a passo no SQL Editor do Supabase novo.
 
-### 3. Você executa o pacote no projeto novo
-Na ordem: schema → funções/triggers → grants/RLS → usuários → dados → conferência. Eu acompanho e corrijo qualquer erro que aparecer.
+### 3. O que você executa manualmente no Supabase novo
+
+Tudo no painel do projeto `bavkxspszsrwxqiohhlec`, nesta ordem, colando o conteúdo de cada arquivo no **SQL Editor** e clicando em Run:
+
+1. `01-schema.sql` — cria enums e as 30 tabelas.
+2. `02-funcoes-triggers.sql` — cria as 34 funções e os triggers.
+3. `03-grants-rls.sql` — liga RLS e cria todas as políticas.
+4. `04-auth-usuarios.sql` — insere os usuários em `auth.users` e `auth.identities`.
+5. Importar os dados: no SQL Editor não dá para usar `\copy`. Duas opções, ambas descritas no LEIA-ME:
+   - **Table Editor → Import data from CSV**, tabela por tabela, na ordem do arquivo `05-importar.sql`; ou
+   - `psql` na sua máquina com a senha do banco (mais rápido: roda o `05-importar.sql` inteiro de uma vez).
+6. `06-conferencia.sql` — roda no banco novo e me devolve o resultado; eu comparo com as contagens do banco atual.
+7. Storage → New bucket → `emergencia`, privado. Depois eu rodo a cópia dos arquivos com as chaves que ficam só com você (você as informa por um canal seguro, nunca no chat) ou você usa o script de cópia local que vai no pacote.
+8. Authentication → URL Configuration: Site URL e Redirect URLs com `https://www.meugestorpro.com` e `https://meugestorpro.com`; Providers: e-mail/senha ativo.
 
 ### 4. Arquivos do Storage
-O bucket privado `emergencia` é recriado no projeto novo com as mesmas políticas. Os arquivos existentes são copiados e eu confirmo a contagem.
+O bucket privado `emergencia` é recriado com as mesmas políticas (o SQL das políticas vai no `03-grants-rls.sql`). O pacote inclui um script Node de cópia dos arquivos que lê as chaves de variáveis de ambiente locais — nenhuma chave dentro do arquivo.
 
-### 5. Trocar as variáveis na Vercel
-Em Production e Preview, apontando para o projeto novo:
+
+### 5. Trocar as variáveis na Vercel — só depois da sua autorização
+Em Production e Preview, apontando para `https://bavkxspszsrwxqiohhlec.supabase.co`:
+
 
 | Variável | Origem |
 |---|---|
