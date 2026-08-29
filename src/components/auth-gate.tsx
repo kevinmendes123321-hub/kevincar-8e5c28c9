@@ -231,9 +231,13 @@ function LoginScreen() {
         options: captchaToken ? { captchaToken } : {}
       });
       
-      if (error) setErro("E-mail ou senha inválidos.");
+      if (error) {
+        const { mensagem, configuracao } = interpretarErroAuth(error);
+        if (configuracao) console.error("[login] falha de configuração/conexão", error);
+        setErro(mensagem);
+      }
     } catch (err) {
-      setErro("Erro ao realizar login. Tente novamente.");
+      setErro(interpretarErroAuth(err).mensagem);
     } finally {
       setCarregando(false);
     }
