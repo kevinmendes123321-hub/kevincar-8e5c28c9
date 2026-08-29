@@ -1,33 +1,46 @@
-# Sincronizar meugestorpro.com com a versão atual
+# Manter o domínio na Vercel e sincronizar com a versão atual
 
 ## O que está acontecendo
 
-O banco está correto: **Meu Negócio** e **Kevin car** estão com assinatura `ativa`, plano `premium`, válidas até **28/09/2026**. Nenhuma das duas está vencida de verdade.
+O banco está correto: **Meu Negócio** e **Kevin car** estão com assinatura `ativa`, plano `premium`, válidas até **28/09/2026**. Nenhuma está vencida de verdade.
 
-O problema é de publicação: o preview da Lovable serve o código atual, mas `meugestorpro.com` e `www.meugestorpro.com` são servidos por outra hospedagem (Vercel/Cloudflare) a partir de um código antigo. Por isso a tela lá mostra assinatura vencida, dashboard vazio e "Sem empresa ativa" — é uma versão anterior do app, com chave pública diferente da deste backend.
+O problema é de publicação. O preview da Lovable serve o código atual; `meugestorpro.com` e `www.meugestorpro.com` são servidos pela Vercel a partir de um código antigo, e o bundle do `www` traz uma chave pública diferente da deste backend. Por isso lá aparece "assinatura vencida", dashboard zerado e "Sem empresa ativa".
 
-Enquanto o domínio apontar para essa hospedagem antiga, nada que eu alterar aqui vai aparecer lá.
+Enquanto a Vercel não construir o código atual com as variáveis certas, nada que eu alterar aqui vai aparecer no domínio.
 
-## Caminho recomendado: servir o domínio pela Lovable
+## Passos (feitos por você, nos painéis)
 
-1. Publicar o projeto pela Lovable (versão atual, já validada no preview).
-2. Reconectar `meugestorpro.com` e `www.meugestorpro.com` na Lovable — hoje o domínio está marcado como "drifted" porque o DNS aponta para outra hospedagem.
-3. Ajustar o DNS no seu provedor para os registros que a Lovable mostrar, e definir um domínio principal (o outro passa a redirecionar).
-4. Depois da propagação, conferir que os dois endereços servem a mesma versão do preview e que o login e o dashboard funcionam nas duas contas.
-5. Reapontar no Asaas o webhook para `https://www.meugestorpro.com/api/public/asaas-webhook` e autorizar os dois hostnames no Turnstile.
+### 1. Ligar este projeto ao GitHub
+No editor da Lovable: **+ → GitHub → Connect project**, autorizar e criar o repositório. Hoje o projeto não tem repositório GitHub conectado, então a Vercel está construindo um código antigo de outra origem.
 
-Vantagem: uma única origem publicando, sem variáveis de ambiente duplicadas e sem repositório intermediário desatualizado.
+### 2. Apontar a Vercel para esse repositório
+Em Project Settings → Git da Vercel, conectar o repositório recém-criado e definir a branch `main` como produção.
 
-## Caminho alternativo: continuar na Vercel
+### 3. Conferir as variáveis (Production e Preview)
 
-Se preferir manter a hospedagem atual, é necessário (fora daqui, no painel):
+| Variável | Valor |
+|---|---|
+| `VITE_SUPABASE_URL` | `https://dmzlqikfqlclsrtgovok.supabase.co` |
+| `SUPABASE_URL` | `https://dmzlqikfqlclsrtgovok.supabase.co` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT` |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_9TmYek4YUeN2DiCJGkshSQ_nZn2NdiT` |
 
-- conectar este projeto ao GitHub e apontar a Vercel para esse repositório;
-- configurar em Production e Preview: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` com os valores deste backend;
-- fazer redeploy sem cache;
-- garantir que a raiz e o `www` fiquem na mesma implantação.
+Remover qualquer `VITE_SUPABASE_ANON_KEY` — o app não lê essa variável. Os segredos de servidor (Asaas, Resend, Meta, Turnstile) também precisam existir na Vercel para checkout, e-mails e webhooks funcionarem.
 
-Sem esses passos o domínio continua servindo a versão antiga, independentemente do que eu alterar no código.
+### 4. Redeploy sem cache
+Deployments → ⋯ → Redeploy, **desmarcando** "Use existing build cache". Os valores `VITE_*` são fixados no momento do build; sem rebuild a chave antiga continua no bundle.
+
+### 5. Unificar raiz e www
+Garantir que `meugestorpro.com` e `www.meugestorpro.com` estejam no mesmo projeto/implantação da Vercel, com um deles como principal e o outro redirecionando. Hoje eles servem bundles diferentes.
+
+### 6. Reapontar integrações
+- Webhook Asaas: `https://www.meugestorpro.com/api/public/asaas-webhook`
+- Turnstile: autorizar `meugestorpro.com` e `www.meugestorpro.com`
+
+## O que eu faço aqui
+
+- Criar `.env.example` documentando exatamente as variáveis que o app lê (nenhum segredo, só nomes e o formato), para conferência na Vercel.
+- Depois do seu redeploy, verificar externamente se os dois endereços servem a mesma versão e a chave correta, e reportar as evidências.
 
 ## O que não será alterado
 
@@ -35,6 +48,7 @@ Banco de dados, RLS, isolamento entre empresas, assinaturas, valores, tokens e c
 
 ## Detalhes técnicos verificados
 
-- `subscriptions`: Meu Negócio (`premium/ativa`, vencimento 2026-09-28), Kevin car (`premium/ativa`, vencimento 2026-09-28), Kauã Elétrica (`teste` até 2026-09-01).
+- `subscriptions`: Meu Negócio (`premium/ativa`, venc. 2026-09-28), Kevin car (`premium/ativa`, venc. 2026-09-28), Kauã Elétrica (`teste` até 2026-09-01).
 - Ambas as contas têm vínculo `owner` ativo em `organization_members`.
-- Variáveis lidas pelo app: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (navegador) e `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (servidor). Valores `VITE_*` são fixados no momento do build.
+- Navegador lê `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`; servidor lê `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`. Não existe leitura de `*_ANON_KEY` no código.
+- Não existe `vercel.json` no projeto; o build padrão do framework é usado.
