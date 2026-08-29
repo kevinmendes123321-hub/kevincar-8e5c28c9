@@ -110,6 +110,15 @@ function PlanoPage() {
   const ultimoPagamento = dataBr(assinatura?.ultimo_pagamento_em);
   const proximaCobranca = dataBr(assinatura?.proxima_cobranca);
 
+  // ViewPlans: abertura da tela de planos, uma vez por sessão.
+  useEffect(() => {
+    void rastrearMeta("ViewPlans", { umaVezPorSessao: "view-plans" });
+  }, []);
+
+  const valorPlano = (p: Plano) => {
+    const preco = PLANOS_VENDA.find((v) => v.id === p)?.preco;
+    return typeof preco === "number" ? valorDoPeriodo(preco, periodo) : null;
+  };
 
   async function iniciarCheckout(plano: Plano) {
     setPlanoEmCheckout(plano);
@@ -117,6 +126,14 @@ function PlanoPage() {
     setCheckoutAtivo(true);
     setCartaoAprovado(null);
     setPixData(null);
+
+    // Plano escolhido e checkout aberto.
+    void rastrearMeta("InitiateCheckout", {
+      plano,
+      periodo,
+      value: valorPlano(plano),
+    });
+    
     
     // Pré-carrega dados para simplificar fluxo
     try {
