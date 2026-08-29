@@ -1,41 +1,39 @@
-# Isolamento estrito por empresa (Kevin car x Meu Negócio)
+# Diagnóstico e correção segura dos dados após 25/08
 
-Objetivo: cada conta enxerga somente a própria empresa nas telas operacionais, sem mover nenhum registro nem alterar `organization_id` de nada. O super-admin continua com o painel de assinantes.
+## Diagnóstico confirmado
 
-## 1. Backup recuperável (antes de qualquer alteração)
-- Exportação CSV de todas as tabelas multiempresa e de controle (organizations, organization_members, subscriptions, subscription_history, clientes, veiculos, lancamentos, lancamento_itens, servicos_catalogo, produtos, estoque_movimentacoes, funcionarios, despesas, agendamentos, agenda_config, agenda_bloqueios, expediente, os_anexos, convites_acesso, app_roles) para `/mnt/documents/backup-<data>/`.
-- Snapshot em texto das definições atuais de políticas RLS e das funções `can_access_org`, `set_org_id`, `default_org_id`, salvo junto ao backup para rollback exato.
-- Nenhum registro é apagado, copiado ou reassociado em nenhuma etapa.
+- O domínio não criou outro banco: os registros continuam no backend atual.
+- A conta `kevinmendes123321@gmail.com` pertence à organização **Meu Negócio**. Nela existem 159 OS e a OS mais recente foi criada em 21/08/2026; não há OS criadas desde 25/08.
+- A conta `primeplay.ofcial@gmail.com` pertence à organização **Kevin car**. Nela existem 172 OS, incluindo 13 criadas desde 25/08, com registros até 28/08/2026.
+- Entre 25 e 28/08, a Kevin car também recebeu 3 clientes e 7 serviços de catálogo.
+- Portanto, os dados não sumiram nem estão sendo cortados pela data: eles pertencem a outra organização/conta.
+- As consultas principais de Dashboard e Ordens já usam a organização ativa como filtro explícito, por isso entrar na conta de Meu Negócio não deve exibir os dados da Kevin car.
+- A sessão aberta no preview está deslogada, então ainda não foi possível validar visualmente qual empresa aparece depois do login.
 
-## 2. Banco — funções alteradas (migração)
-- `can_access_org(_org uuid)`: remover o bypass `is_super_admin()`. Passa a ser apenas `_org = current_org_id()`. Isso corrige de uma vez todas as políticas operacionais (clientes, veiculos, lancamentos, lancamento_itens, servicos_catalogo, produtos, estoque_movimentacoes, funcionarios, despesas, agenda*, agendamentos, os_anexos, servicos_veiculo, push_subscriptions, message_templates, convites_acesso, organizations/subscriptions/subscription_history na visão do próprio membro).
-- `set_org_id()` (trigger BEFORE INSERT em todas as tabelas operacionais): remover o fallback `default_org_id()`. Novo comportamento:
-  - `organization_id` nulo + usuário autenticado com empresa → preenche com `current_org_id()`;
-  - `organization_id` nulo e sem empresa ativa → erro "Usuário sem empresa ativa";
-  - `organization_id` informado por usuário autenticado diferente da empresa ativa → erro;
-  - gravações sem `auth.uid()` (service role: webhook Asaas, portal público, onboarding, rotinas de servidor) continuam aceitas desde que o `organization_id` venha explícito no payload — que é exatamente o que o código já faz hoje.
-- `default_org_id()`: mantida no banco (para não quebrar dependências), mas deixa de ser usada em qualquer caminho de gravação.
-- `is_super_admin()` e `app_roles`: preservadas e continuam sendo usadas nas políticas administrativas já existentes (organizations, organization_members, subscriptions, subscription_history, assinatura_pagamentos, plan_features, role_permissions, utmify_envios, asaas_webhook_eventos, chamados_emergencia, emergencia_config). Nenhuma dessas políticas é alterada — por isso o painel de assinantes continua funcionando.
-- `has_permission()` e `org_tem_recurso()`: mantidas como estão (permissão/plano), pois o escopo de empresa passa a ser garantido por `can_access_org`.
+## Plano de ação
 
-Nada de DELETE, UPDATE em dados, merge de organizações, troca de dono ou criação de empresa.
+1. **Preservar os dados atuais**
+   - Não apagar, copiar, deduplicar, mover nem alterar `organization_id` de nenhum registro.
+   - Usar o backup recuperável já gerado antes das mudanças anteriores como ponto de restauração.
 
-## 3. Frontend — filtro explícito por organization_id
-Adicionar `.eq("organization_id", contexto.organization_id)` (e bloqueio de consulta quando não houver empresa ativa) nas consultas operacionais das telas:
-- `src/routes/ordens.tsx`, `src/routes/clientes.tsx`, `src/routes/veiculos.tsx` (ou equivalente de itens), `src/routes/estoque.tsx`, `src/routes/mecanicos.tsx`, `src/routes/agenda.tsx`, `src/routes/relatorios.tsx`, `src/routes/servicos*.tsx`, `src/routes/index.tsx` (dashboard).
-- O `organization_id` já é exposto por `getContextoAcesso` / `useAcesso`, então não é preciso criar contexto novo.
-- Nenhuma mudança visual, de regra de negócio, checkout, preços ou autenticação.
+2. **Validar as duas contas separadamente**
+   - Entrar com `kevinmendes123321@gmail.com` e confirmar que Dashboard, Clientes, Ordens, Serviços e Estoque mostram apenas **Meu Negócio**.
+   - Entrar separadamente com `primeplay.ofcial@gmail.com` e confirmar que as mesmas telas mostram apenas **Kevin car**, incluindo os registros de 25 a 28/08.
+   - Registrar a empresa ativa, contagens e datas mais recentes apresentadas em cada sessão.
 
-## 4. Verificação antes de aplicar o SQL genérico
-- Conferido: o webhook do Asaas (`src/routes/api/public/asaas-webhook.ts` + `src/lib/asaas-webhook.server.ts`), o portal público, a agenda pública e o onboarding usam o cliente de serviço e gravam `organization_id` explícito — não dependem de `auth.uid()` nem do fallback.
-- Conferido: as tabelas gravadas pelo webhook (subscriptions, assinatura_pagamentos, subscription_history, asaas_webhook_eventos) não possuem o gatilho `set_org_id`.
+3. **Verificar filtros locais de período**
+   - Conferir o período selecionado no Dashboard, Ordens e Relatórios em cada domínio/sessão.
+   - Limpar somente preferências locais de período se estiverem presas em uma faixa antiga; não alterar dados do banco.
 
-## 5. Execução por etapas, com validação após cada uma
-1. Backup/exportação + snapshot das definições. Validar arquivos gerados.
-2. Migração de `can_access_org`. Validar: leitura cruzada bloqueada; painel de assinantes ainda lista todas as empresas.
-3. Migração de `set_org_id`. Validar: criação de OS/cliente normal nas duas contas; gravação sem empresa é rejeitada.
-4. Filtros explícitos no frontend. Validar telas.
-5. Testes com duas sessões (kevinmendes123321 vê só Meu Negócio; primeplay.ofcial vê só Kevin car; serviço criado numa conta não aparece na outra; checkout e webhook Asaas respondendo).
+4. **Concluir conforme a intenção dos registros**
+   - Se os lançamentos de 25 a 28/08 foram realmente cadastrados usando `primeplay.ofcial@gmail.com`, manter tudo em Kevin car e orientar o uso dessa conta para acessá-los.
+   - Se esses registros deveriam legalmente pertencer a Meu Negócio, parar antes de qualquer transferência e preparar uma relação exata dos registros envolvidos para aprovação específica. Nenhuma transferência será automática.
 
-## Rollback
-Restaurar as definições anteriores de `can_access_org` e `set_org_id` a partir do snapshot (uma migração de reversão) e reverter os arquivos do frontend. Como nenhum dado é modificado, o rollback é apenas de lógica.
+5. **Validação final**
+   - Confirmar que o novo domínio e o endereço anterior exibem os mesmos dados quando usados com a mesma conta.
+   - Confirmar que criar um registro de teste em uma organização não o torna visível na outra.
+   - Confirmar que o painel administrativo continua acessível ao super-admin sem liberar dados operacionais de outras empresas.
+
+## Resultado esperado
+
+Cada login verá exclusivamente sua própria organização. Os registros posteriores a 25/08 continuarão preservados em Kevin car, a menos que uma transferência pontual seja posteriormente revisada e autorizada com uma lista explícita de IDs.
