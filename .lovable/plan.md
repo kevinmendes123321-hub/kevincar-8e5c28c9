@@ -1,39 +1,51 @@
-# Diagnóstico e correção segura dos dados após 25/08
+# Corrigir listagem das Ordens após 25/08
 
 ## Diagnóstico confirmado
 
-- O domínio não criou outro banco: os registros continuam no backend atual.
-- A conta `kevinmendes123321@gmail.com` pertence à organização **Meu Negócio**. Nela existem 159 OS e a OS mais recente foi criada em 21/08/2026; não há OS criadas desde 25/08.
-- A conta `primeplay.ofcial@gmail.com` pertence à organização **Kevin car**. Nela existem 172 OS, incluindo 13 criadas desde 25/08, com registros até 28/08/2026.
-- Entre 25 e 28/08, a Kevin car também recebeu 3 clientes e 7 serviços de catálogo.
-- Portanto, os dados não sumiram nem estão sendo cortados pela data: eles pertencem a outra organização/conta.
-- As consultas principais de Dashboard e Ordens já usam a organização ativa como filtro explícito, por isso entrar na conta de Meu Negócio não deve exibir os dados da Kevin car.
-- A sessão aberta no preview está deslogada, então ainda não foi possível validar visualmente qual empresa aparece depois do login.
+- A organização **Kevin car** possui **172 OS** no banco.
+- Existem **13 OS criadas desde 25/08**, incluindo as OS `#0160` a `#0173` (há uma lacuna na numeração).
+- As mais recentes são `#0171`, `#0172` e `#0173`, criadas em 28/08.
+- Cinco registros criados em 25/08 possuem a data operacional `24/08`; por isso a ordenação deve usar `created_at`, e não apenas o campo `data`.
+- A query atual não possui `.limit()` nem `.range()`, mas pede `.order("data", { ascending: true })` e depois tenta reordenar grupos no navegador. Essa combinação não garante que as OS recém-criadas fiquem no topo.
+- O card “Serviços” mostra apenas a quantidade após filtros de período/pagamento; ele não comprova quantas linhas vieram do banco.
 
-## Plano de ação
+## Implementação
 
-1. **Preservar os dados atuais**
-   - Não apagar, copiar, deduplicar, mover nem alterar `organization_id` de nenhum registro.
-   - Usar o backup recuperável já gerado antes das mudanças anteriores como ponto de restauração.
+### 1. Consulta determinística
 
-2. **Validar as duas contas separadamente**
-   - Entrar com `kevinmendes123321@gmail.com` e confirmar que Dashboard, Clientes, Ordens, Serviços e Estoque mostram apenas **Meu Negócio**.
-   - Entrar separadamente com `primeplay.ofcial@gmail.com` e confirmar que as mesmas telas mostram apenas **Kevin car**, incluindo os registros de 25 a 28/08.
-   - Registrar a empresa ativa, contagens e datas mais recentes apresentadas em cada sessão.
+Em `src/routes/ordens.tsx`:
 
-3. **Verificar filtros locais de período**
-   - Conferir o período selecionado no Dashboard, Ordens e Relatórios em cada domínio/sessão.
-   - Limpar somente preferências locais de período se estiverem presas em uma faixa antiga; não alterar dados do banco.
+- Trocar a ordenação da consulta para `created_at DESC`.
+- Solicitar `count: "exact"` na mesma consulta.
+- Manter o filtro explícito por `organization_id` e a chave de cache por organização.
+- Não adicionar limite ou paginação nesta correção; as 172 linhas devem ser carregadas.
 
-4. **Concluir conforme a intenção dos registros**
-   - Se os lançamentos de 25 a 28/08 foram realmente cadastrados usando `primeplay.ofcial@gmail.com`, manter tudo em Kevin car e orientar o uso dessa conta para acessá-los.
-   - Se esses registros deveriam legalmente pertencer a Meu Negócio, parar antes de qualquer transferência e preparar uma relação exata dos registros envolvidos para aprovação específica. Nenhuma transferência será automática.
+### 2. Ordenação final da tabela
 
-5. **Validação final**
-   - Confirmar que o novo domínio e o endereço anterior exibem os mesmos dados quando usados com a mesma conta.
-   - Confirmar que criar um registro de teste em uma organização não o torna visível na outra.
-   - Confirmar que o painel administrativo continua acessível ao super-admin sem liberar dados operacionais de outras empresas.
+- Incluir `created_at` no modelo usado pela listagem.
+- Ordenar a lista final por `created_at` descendente, com `numero` descendente como desempate.
+- Ajustar o agrupamento para não desfazer essa ordem. Assim, as 13 OS criadas de 25 a 28/08 aparecem antes das antigas, mesmo quando uma delas tem uma data operacional anterior.
+- Preservar os filtros de busca, situação, pagamento e período “Todo o período”.
 
-## Resultado esperado
+### 3. Contagem visível
 
-Cada login verá exclusivamente sua própria organização. Os registros posteriores a 25/08 continuarão preservados em Kevin car, a menos que uma transferência pontual seja posteriormente revisada e autorizada com uma lista explícita de IDs.
+Exibir junto ao cabeçalho da tabela:
+
+- **172 registros carregados**: total exato retornado pela consulta ao banco.
+- Quando busca ou filtros estiverem ativos, mostrar também quantos estão visíveis, por exemplo: **12 de 172 exibidos**.
+
+O contador não será calculado apenas pelo array filtrado; o total de 172 virá do `count` exato da consulta.
+
+## Validação
+
+1. Abrir `/ordens` com a conta `primeplay.ofcial@gmail.com` e selecionar “Todo o período”.
+2. Confirmar **172 registros carregados**.
+3. Confirmar `#0173`, `#0172`, `#0171` e as demais recentes no topo, seguindo `created_at DESC`.
+4. Confirmar que as 13 OS criadas desde 25/08 estão presentes.
+5. Confirmar que filtros alteram apenas a quantidade exibida, sem alterar o total carregado.
+6. Confirmar que a conta de **Meu Negócio** continua isolada e não recebe as OS da Kevin car.
+7. Como `www.meugestorpro.com` está hospedado na Vercel, publicar essa versão lá e repetir a validação no domínio; validar apenas o preview não atualiza esse domínio.
+
+## Escopo
+
+Nenhum dado, `organization_id`, RLS, assinatura, checkout ou webhook será alterado. A correção é somente na consulta, ordenação e indicação de contagem da tela de Ordens.
