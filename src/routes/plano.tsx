@@ -163,6 +163,12 @@ function PlanoPage() {
         const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix", periodo, utm: lerUtmSalvas() } });
         setPixData(res);
         setEtapaCheckout("pix");
+        // Forma de pagamento escolhida e cobrança gerada.
+        void rastrearMeta("AddPaymentInfo", {
+          plano: planoEmCheckout,
+          periodo,
+          value: valorPlano(planoEmCheckout),
+        });
       } catch (err: any) {
         if (err.message?.includes("Dados obrigatórios faltando") || err.message?.includes("Dados de cobrança incompletos")) {
           setEtapaCheckout("dados-basicos");
