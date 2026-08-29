@@ -144,6 +144,25 @@ function parseDiaMes(value: string, ano: number): Date | null {
   return isValid(date) ? date : null;
 }
 
+/** Situações em que a OS é considerada integralmente recebida. */
+const SITUACOES_QUITADAS = ["pago", "cortesia", "garantia"];
+
+/** Total real da OS: serviços + scanner − desconto. */
+function totalOS(l: { valor: number | null; valor_scanner?: number | null; desconto?: number | null }) {
+  return Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0) - Number(l.desconto ?? 0);
+}
+
+/** Valor efetivamente recebido da OS, considerando pagamento parcial. */
+function recebidoOS(
+  l: { situacao_pagamento?: string | null; valor_recebido?: number | null },
+  total: number,
+) {
+  if (SITUACOES_QUITADAS.includes(l.situacao_pagamento ?? "")) return total;
+  const parcial = Number(l.valor_recebido ?? 0);
+  if (!Number.isFinite(parcial) || parcial <= 0) return 0;
+  return Math.min(parcial, total);
+}
+
 type Item = {
   id: string;
   data: string;
@@ -151,6 +170,8 @@ type Item = {
   descricao: string;
   tipo: "Serviço" | "Scanner" | "Peça" | "Custo";
   valor: number;
+  /** Valor já recebido desta OS (inclui pagamentos parciais). */
+  recebido: number;
   situacao_pagamento: string;
   dbId?: string;
   numero?: number | null;
@@ -164,6 +185,7 @@ type Item = {
   status?: string;
   responsavel?: string;
 };
+
 
 
 type LancamentoRow = {
