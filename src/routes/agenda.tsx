@@ -178,7 +178,8 @@ const horaDoISO = (iso: string) => {
 
 function AgendaPage() {
   const qc = useQueryClient();
-  const { pode } = useAcesso();
+  const { pode, contexto } = useAcesso();
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
   const podeEditar = pode("os.criar");
   const { data: org } = useOrganizacao();
   const segmento = configSegmento(org?.tipo_negocio);
