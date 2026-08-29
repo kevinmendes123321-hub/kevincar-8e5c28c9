@@ -235,6 +235,7 @@ function CriarConta() {
         setErroEmail(EMAIL_DUPLICADO);
         return;
       }
+      void rastrearMeta("RegistrationStepCompleted", { step: 1 });
       setEtapa(2);
     } catch (err) {
       setErroEmail(err instanceof Error ? err.message : "Não foi possível validar o e-mail.");
