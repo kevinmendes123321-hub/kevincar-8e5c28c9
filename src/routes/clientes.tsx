@@ -63,17 +63,23 @@ function ClientesPage() {
   const [excluir, setExcluir] = useState<Cliente | null>(null);
   const [mostrarInativos, setMostrarInativos] = useState(false);
 
+  const { contexto } = useAcesso();
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+
   const { data: clientes = [], refetch, isLoading } = useQuery({
-    queryKey: ["clientes"],
+    enabled: !!orgId,
+    queryKey: ["clientes", orgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("*")
+        .eq("organization_id", orgId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Cliente[];
     },
   });
+
 
   const ativos = clientes.filter((c) => c.ativo !== false);
   const visiveis = mostrarInativos ? clientes : ativos;
