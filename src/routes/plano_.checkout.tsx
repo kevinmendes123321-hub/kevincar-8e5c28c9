@@ -176,11 +176,16 @@ function CheckoutPage() {
     setErro(null);
     try {
       const { url } = await checkoutCartao({ data: { plano, forma: "cartao", utm: lerUtmSalvas() } });
-      // Link de pagamento criado = início de checkout no cartão.
+      // Link de pagamento criado = checkout iniciado no cartão.
       await rastrearMeta("InitiateCheckout", {
         value: venda?.preco ?? null,
         plano,
-        periodo: "cartao",
+        periodo: "mensal",
+      });
+      await rastrearMeta("AddPaymentInfo", {
+        value: venda?.preco ?? null,
+        plano,
+        periodo: "mensal",
       });
       window.location.href = url;
     } catch (e) {
