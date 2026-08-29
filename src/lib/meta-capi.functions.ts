@@ -45,10 +45,17 @@ export const rastrearEventoMeta = createServerFn({ method: "POST" })
         custom["value"] = data.value;
         custom["currency"] = "BRL";
       }
+      if (typeof data.step === "number") custom["step"] = data.step;
+      if (data.contentName) custom["content_name"] = data.contentName;
       if (data.plano) {
-        custom["content_name"] = `Gestor Pro ${data.plano}${data.periodo ? ` (${data.periodo})` : ""}`;
+        if (!data.contentName) {
+          custom["content_name"] =
+            `Gestor Pro ${data.plano}${data.periodo ? ` (${data.periodo})` : ""}`;
+        }
         custom["content_ids"] = [`${data.plano}${data.periodo ? `_${data.periodo}` : ""}`];
         custom["content_type"] = "product";
+        custom["plano"] = data.plano;
+        if (data.periodo) custom["periodo"] = data.periodo;
       }
 
       const { enviarEventoMeta } = await import("@/lib/meta-capi.server");
