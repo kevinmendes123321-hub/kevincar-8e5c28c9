@@ -15,6 +15,7 @@ import { PwaInstallButton } from "@/components/pwa-install";
 import { useAcesso } from "@/hooks/use-acesso";
 import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
+import { interpretarErroAuth } from "@/lib/erro-auth";
 
 /** Detecta se o app está aberto instalado (PWA/standalone) ou veio do atalho. */
 function useModoAplicativo() {
@@ -231,9 +232,13 @@ function LoginScreen() {
         options: captchaToken ? { captchaToken } : {}
       });
       
-      if (error) setErro("E-mail ou senha inválidos.");
+      if (error) {
+        const { mensagem, configuracao } = interpretarErroAuth(error);
+        if (configuracao) console.error("[login] falha de configuração/conexão", error);
+        setErro(mensagem);
+      }
     } catch (err) {
-      setErro("Erro ao realizar login. Tente novamente.");
+      setErro(interpretarErroAuth(err).mensagem);
     } finally {
       setCarregando(false);
     }
