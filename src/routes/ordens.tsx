@@ -338,7 +338,7 @@ function ServicosPage() {
   const { data: produtosEstoque = [] } = useProdutos(true);
   const [itemScanner, setItemScanner] = useState<string | null>(null);
   const reconciliar = useServerFn(reconciliarEstoqueOS);
-  const { contexto, temRecurso, pode, isSuperAdmin } = useAcesso();
+  const { contexto, temRecurso, pode } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
   // Sem "financeiro.ver" os valores não são lidos do banco; não exibimos zeros falsos.
   const money = (v: number) => (podeFinanceiro ? brl(v) : "—");
@@ -2265,8 +2265,7 @@ function ServicosPage() {
             )}
           </div>
 
-          {isSuperAdmin && (
-            <div className="mt-3 border border-warning/40 bg-warning/5 p-3 text-xs text-foreground" role="status">
+          <div className="mt-3 border border-warning/40 bg-warning/5 p-3 text-xs text-foreground" role="status">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold">Diagnóstico temporário da consulta</p>
@@ -2310,8 +2309,7 @@ function ServicosPage() {
                   {JSON.stringify(resultadoLancamentos?.recorteSeguro ?? [], null, 2)}
                 </pre>
               </details>
-            </div>
-          )}
+          </div>
 
           <div className="mt-3 overflow-x-auto">
             <Table className="relative min-w-[1000px]">
