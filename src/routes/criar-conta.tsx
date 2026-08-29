@@ -35,7 +35,7 @@ import {
 } from "@/lib/onboarding.functions";
 import { DIAS_TESTE, SEGMENTOS } from "@/lib/onboarding.server";
 import { rastrearMeta } from "@/lib/meta-eventos";
-import { Turnstile } from "@/components/turnstile";
+import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
 export const Route = createFileRoute("/criar-conta")({
@@ -747,7 +747,7 @@ function CriarConta() {
                     siteKey={turnstileSiteKey()}
                     onSuccess={setCaptchaToken}
                     onExpire={() => setCaptchaToken(null)}
-                    onError={() => setErro("Erro na verificação de segurança.")}
+                    onError={(codigo) => setErro(mensagemErroTurnstile(codigo))}
                     theme="dark"
                   />
                 </div>

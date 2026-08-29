@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
 import { supabase } from "@/integrations/supabase/client";
-import { Turnstile } from "@/components/turnstile";
+import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
 export const Route = createFileRoute("/recuperar-senha")({
@@ -137,7 +137,7 @@ function RecuperarSenha() {
                     siteKey={turnstileSiteKey()}
                     onSuccess={setCaptchaToken}
                     onExpire={() => setCaptchaToken(null)}
-                    onError={() => setErro("Erro na verificação de segurança.")}
+                    onError={(codigo) => setErro(mensagemErroTurnstile(codigo))}
                     theme="dark"
                   />
                 </div>

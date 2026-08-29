@@ -13,7 +13,7 @@ import { MARCA, lerPreferencia, gravarPreferencia, removerPreferencia, linkSupor
 import { PaginaVendas } from "@/components/marketing/pagina-vendas";
 import { PwaInstallButton } from "@/components/pwa-install";
 import { useAcesso } from "@/hooks/use-acesso";
-import { Turnstile } from "@/components/turnstile";
+import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
 
 /** Detecta se o app está aberto instalado (PWA/standalone) ou veio do atalho. */
@@ -344,7 +344,7 @@ function LoginScreen() {
                   setErro(null);
                 }}
                 onExpire={() => setCaptchaToken(null)}
-                onError={() => setErro("Erro na verificação de segurança.")}
+                onError={(codigo) => setErro(mensagemErroTurnstile(codigo))}
                 theme="dark"
               />
             </div>
