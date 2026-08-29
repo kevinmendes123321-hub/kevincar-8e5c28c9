@@ -44,6 +44,8 @@ import { dataHojeSP } from "@/lib/dashboard-cache";
 import { lerPreferencia, gravarPreferencia } from "@/lib/marca";
 import { configSegmento } from "@/lib/segmento-item";
 import { PageHeader } from "@/components/page-header";
+import { EmpresaAtiva } from "@/components/empresa-ativa";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
@@ -736,7 +738,9 @@ function Dashboard() {
               ? `Período: ${format(range.start, "dd/MM/yyyy")} a ${format(range.end, "dd/MM/yyyy")}`
               : "Visão geral do negócio — todo o período"}
           </p>
+          <EmpresaAtiva />
         </div>
+
 
         <div className="grid grid-cols-[55%_45%] items-center gap-2 sm:flex sm:grid-cols-none">
           <Popover 
