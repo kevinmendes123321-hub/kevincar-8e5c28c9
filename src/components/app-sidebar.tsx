@@ -221,6 +221,11 @@ export function AppSidebar() {
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-sm font-bold tracking-tight">{nomeOficina}</p>
                 <p className="truncate text-xs text-sidebar-foreground/70">{rotulo}</p>
+                {emailConta && (
+                  <p className="truncate text-[11px] text-sidebar-foreground/50" title={emailConta}>
+                    {emailConta}
+                  </p>
+                )}
               </div>
             )}
           </div>
