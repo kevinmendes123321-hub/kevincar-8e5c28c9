@@ -736,7 +736,9 @@ function Dashboard() {
               ? `Período: ${format(range.start, "dd/MM/yyyy")} a ${format(range.end, "dd/MM/yyyy")}`
               : "Visão geral do negócio — todo o período"}
           </p>
+          <EmpresaAtiva />
         </div>
+
 
         <div className="grid grid-cols-[55%_45%] items-center gap-2 sm:flex sm:grid-cols-none">
           <Popover 
