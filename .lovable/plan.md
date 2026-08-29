@@ -47,8 +47,9 @@ Tudo no painel do projeto `bavkxspszsrwxqiohhlec`, nesta ordem, colando o conte�
 O bucket privado `emergencia` é recriado com as mesmas políticas (o SQL das políticas vai no `03-grants-rls.sql`). O pacote inclui um script Node de cópia dos arquivos que lê as chaves de variáveis de ambiente locais — nenhuma chave dentro do arquivo.
 
 
-### 5. Trocar as variáveis na Vercel
-Em Production e Preview, apontando para o projeto novo:
+### 5. Trocar as variáveis na Vercel — só depois da sua autorização
+Em Production e Preview, apontando para `https://bavkxspszsrwxqiohhlec.supabase.co`:
+
 
 | Variável | Origem |
 |---|---|
