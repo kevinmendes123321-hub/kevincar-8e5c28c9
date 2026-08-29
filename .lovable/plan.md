@@ -1,32 +1,29 @@
-# Parar as alterações e verificar antes de restaurar
+# Limpar o diagnóstico e acertar os cards de Total faturado, Recebido e Pendente
 
-Antes de propor qualquer restauração, consultei o banco agora. Os três pontos relatados **não se confirmam nos dados**, então restaurar o backup traria risco de perder o que foi cadastrado depois — por isso o plano começa por evidência e só restaura se você confirmar.
+## O que confirmei no código e no banco
 
-## O que o banco mostra neste momento
+- O bloco de diagnóstico temporário continua em `src/routes/ordens.tsx` (painel na tela, `console.log`, `staleTime: 0` e refetch forçado).
+- Os cards somam `valor + valor_scanner` de cada lançamento. Isso **não é duplicação**: ao salvar a OS, `valor` guarda só os serviços e `valor_scanner` vai em coluna separada, então a soma dos dois é o total correto.
+- Dois erros reais no cálculo:
+  1. **O desconto nunca é subtraído.** A coluna `desconto` existe e o card ignora, então uma OS com desconto aparece inflada.
+  2. **Pagamento parcial conta errado.** Uma OS marcada como "pago parcialmente" é tratada como totalmente pendente: o valor já recebido (`valor_recebido`) não entra em "Recebido". Também "a prazo" cai inteiro em pendente sem considerar o que já entrou.
+- Somas reais de hoje, para conferência depois do ajuste (todo o período): Kevin car — faturado R$ 16.070, recebido R$ 13.610, pendente R$ 2.460. Meu Negócio — faturado R$ 14.870, recebido R$ 13.510, pendente R$ 1.360. Nenhuma das duas contas tem desconto lançado hoje, então os valores acima não devem mudar com a correção; o que muda é o comportamento daqui pra frente e no caso de pagamento parcial.
+- Os R$ 17.200 e R$ 3.600 que você viu não correspondem a nenhuma soma atual dessas contas — depois do ajuste, se ainda aparecer valor divergente, o print da tela com o período selecionado permite fechar a diferença.
 
-- **Nada está misturado entre as contas.** Cada organização tem um único dono e nenhum usuário pertence a duas empresas.
-  - Kevin car (dono primeplay.ofcial@gmail.com): 172 ordens, soma total R$ 14.020, última em 28/08.
-  - Meu Negócio (dono kevinmendes123321@gmail.com): 159 ordens, soma total R$ 13.040, última em 21/08.
-  - Em agosto: Kevin car 56 OS / R$ 4.800; Meu Negócio 43 OS / R$ 3.600.
-- **Não existe R$ 17.200 em nenhuma das duas contas** — nem no total, nem no mês. O valor da tela precisa ser identificado (qual página, qual período e qual card) antes de qualquer conclusão.
-- **Kauã Elétrica Automotiva não está desativada.** Está em teste válido até 01/09/2026, não arquivada, dono ativo, com as 2 ordens dela intactas.
-- **Contador de assinantes: 7 organizações não arquivadas** (Gs car, Kauã, Kevin car, Meu Negócio, Mosca mecânico, Oreia bike, Teste). Nenhuma caiu de 6 para 5; o painel pode estar contando com um filtro de status/plano aplicado.
+## O que será feito
 
-## O que proponho fazer
-
-1. **Congelar mudanças**: nenhuma alteração adicional em consultas, filtros, RLS ou dados até você confirmar. As correções de isolamento já aplicadas ficam como estão (elas não movem nem apagam registro nenhum).
-2. **Remover a instrumentação temporária** da tela de Ordens de Serviço (painel de diagnóstico e logs), voltando a tela ao estado normal com o contador de registros.
-3. **Identificar a origem dos números que você viu**: me diga (ou eu reproduzo com print) em qual tela apareceu R$ 17.200 e onde os assinantes aparecem como 5. Com isso comparo o valor exibido contra a soma real por organização e corrijo apenas o cálculo da tela, se houver divergência.
-4. **Kauã Elétrica**: se você quiser que ela deixe de ser teste e passe a ativa em plano pago, faço essa alteração pontual — hoje ela já está válida e nada foi perdido.
-5. **Restauração do backup**: fica disponível, mas **não é executada por padrão**. O backup foi gerado em 29/08 04:03 e restaurá-lo agora reverteria também tudo que foi cadastrado depois desse horário. Só executo mediante sua confirmação explícita, e antes disso gero um segundo snapshot do estado atual para nada ser perdido nos dois sentidos.
+1. **Remover a instrumentação temporária** de `src/routes/ordens.tsx`: painel de diagnóstico, `console.log`, recorte de OS 25–28/08, botão "Atualizar diagnóstico" e os campos extras que só existiam para isso. Fica só o contador normal de registros.
+2. **Corrigir a fórmula do total de cada OS** para: `valor + valor_scanner - desconto`, aplicada de forma única na montagem da lista (a mesma fórmula usada no período anterior, para a comparação percentual continuar coerente).
+3. **Corrigir Recebido e Pendente**:
+   - Pago / cortesia / garantia: recebido = total da OS.
+   - Pago parcialmente: recebido = `valor_recebido`, pendente = total − recebido.
+   - Pendente / a prazo: recebido = `valor_recebido` quando houver, senão zero.
+   - Pendente passa a ser somado por OS, e não como "total − recebido" global, evitando número negativo em caso de recebimento maior que o previsto.
+4. **Manter o restante intacto**: mesma consulta por organização, mesma ordenação, mesmos filtros de período/busca/status, nenhuma mudança em banco, RLS, assinaturas ou checkout.
+5. **Kauã Elétrica Automotiva**: nada a fazer — já está não arquivada, em teste válido até 01/09/2026, com as ordens dela intactas. Não vou alterar o status dela.
 
 ## Detalhes técnicos
 
-- Nenhum `organization_id` foi alterado, movido ou duplicado em nenhuma etapa anterior; verificação por contagem e soma por organização confirma isso.
-- `organization_members` tem exatamente um vínculo por usuário; não há acesso cruzado por membro.
-- Alterações previstas nesta etapa: apenas remoção do bloco de diagnóstico em `src/routes/ordens.tsx`. Nenhuma migration, nenhuma alteração de RLS, preços, checkout, webhooks ou tokens.
-
-## Confirme para eu seguir
-
-- Quer que eu **remova a instrumentação** e investigue os números das telas (recomendado), ou
-- Quer mesmo que eu **restaure o backup de 29/08 04:03**, aceitando perder o que foi cadastrado depois desse horário?
+- Alterações restritas a `src/routes/ordens.tsx`: `dados`, `dadosPassados`, `total`, `recebido`, `pendente` e os equivalentes do período anterior, além da remoção do bloco de diagnóstico.
+- O tipo da linha ganha os campos já existentes no banco (`desconto`, `valor_recebido`) para o cálculo; nenhum campo novo é criado.
+- Validação: typecheck e conferência dos cards em "Todo o período" contra as somas listadas acima.
