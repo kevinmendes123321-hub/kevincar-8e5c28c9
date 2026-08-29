@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useCallback } from "react";
+import { useState, useRef, useMemo, useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, Briefcase, Check, CreditCard, Crown, Loader2, QrCode, ShieldCheck, Sparkles, X, CheckCircle2, ArrowRight, ChevronRight, Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import {
 } from "@/lib/periodos";
 import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { lerUtmSalvas } from "@/lib/utmify";
+import { rastrearMeta } from "@/lib/meta-eventos";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { validarCobranca } from "@/lib/cobranca";
 import { useServerFn } from "@tanstack/react-start";
@@ -109,6 +110,15 @@ function PlanoPage() {
   const ultimoPagamento = dataBr(assinatura?.ultimo_pagamento_em);
   const proximaCobranca = dataBr(assinatura?.proxima_cobranca);
 
+  // ViewPlans: abertura da tela de planos, uma vez por sessão.
+  useEffect(() => {
+    void rastrearMeta("ViewPlans", { umaVezPorSessao: "view-plans" });
+  }, []);
+
+  const valorPlano = (p: Plano) => {
+    const preco = PLANOS_VENDA.find((v) => v.id === p)?.preco;
+    return typeof preco === "number" ? valorDoPeriodo(preco, periodo) : null;
+  };
 
   async function iniciarCheckout(plano: Plano) {
     setPlanoEmCheckout(plano);
@@ -116,6 +126,14 @@ function PlanoPage() {
     setCheckoutAtivo(true);
     setCartaoAprovado(null);
     setPixData(null);
+
+    // Plano escolhido e checkout aberto.
+    void rastrearMeta("InitiateCheckout", {
+      plano,
+      periodo,
+      value: valorPlano(plano),
+    });
+    
     
     // Pré-carrega dados para simplificar fluxo
     try {
@@ -145,6 +163,12 @@ function PlanoPage() {
         const res = await fetchPix({ data: { plano: planoEmCheckout, forma: "pix", periodo, utm: lerUtmSalvas() } });
         setPixData(res);
         setEtapaCheckout("pix");
+        // Forma de pagamento escolhida e cobrança gerada.
+        void rastrearMeta("AddPaymentInfo", {
+          plano: planoEmCheckout,
+          periodo,
+          value: valorPlano(planoEmCheckout),
+        });
       } catch (err: any) {
         if (err.message?.includes("Dados obrigatórios faltando") || err.message?.includes("Dados de cobrança incompletos")) {
           setEtapaCheckout("dados-basicos");
@@ -166,6 +190,12 @@ function PlanoPage() {
         
         if (completo) {
           setEtapaCheckout("cartao");
+          // Cartão escolhido e formulário de pagamento aberto.
+          void rastrearMeta("AddPaymentInfo", {
+            plano: planoEmCheckout,
+            periodo,
+            value: valorPlano(planoEmCheckout),
+          });
         } else {
           setEtapaCheckout("dados-basicos");
           const labels = {

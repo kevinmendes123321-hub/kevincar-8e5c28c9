@@ -83,6 +83,13 @@ function CriarConta() {
   const checarEmail = useServerFn(verificarEmailNoAvanco);
 
   const [etapa, setEtapa] = useState(1);
+
+  // Início do cadastro: chegou aqui vindo de "Criar conta" / "Testar grátis".
+  // Uma única vez por sessão, sem duplicar em re-render ou volta de etapa.
+  useEffect(() => {
+    void rastrearMeta("RegistrationStarted", { umaVezPorSessao: "registration-started" });
+  }, []);
+
   const [verSenha, setVerSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [checandoEmail, setChecandoEmail] = useState(false);
@@ -235,6 +242,7 @@ function CriarConta() {
         setErroEmail(EMAIL_DUPLICADO);
         return;
       }
+      void rastrearMeta("RegistrationStepCompleted", { step: 1 });
       setEtapa(2);
     } catch (err) {
       setErroEmail(err instanceof Error ? err.message : "Não foi possível validar o e-mail.");
@@ -274,6 +282,7 @@ function CriarConta() {
     if (form.cidade.trim().length < 2) return setErro("Informe a cidade.");
     if (!form.uf) return setErro("Selecione a UF.");
 
+    void rastrearMeta("RegistrationStepCompleted", { step: 2 });
     setEtapa(3);
   }
 
@@ -307,17 +316,14 @@ function CriarConta() {
           utm: lerUtmSalvas() as Record<string, string>,
         },
       });
-      // Rastreamento Meta: só depois da conta realmente criada (o teste
-      // grátis é ativado no mesmo momento). Nunca interrompe o cadastro.
+      // Rastreamento Meta: só depois da conta e da organização realmente
+      // criadas no banco. Nunca interrompe o cadastro.
+      void rastrearMeta("RegistrationStepCompleted", { step: 3 });
       void rastrearMeta("CompleteRegistration", {
         email: form.email.trim(),
         telefone: normalizarTelefoneEntrada(form.telefone) || null,
         nome: form.nome.trim(),
-      });
-      void rastrearMeta("StartTrial", {
-        email: form.email.trim(),
-        telefone: normalizarTelefoneEntrada(form.telefone) || null,
-        nome: form.nome.trim(),
+        contentName: "Teste grátis Gestor Pro",
       });
 
       const { error } = await supabase.auth.signInWithPassword({

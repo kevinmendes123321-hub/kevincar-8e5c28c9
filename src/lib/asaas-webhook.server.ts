@@ -365,6 +365,10 @@ async function metaCompra(
         content_name: `Gestor Pro ${plano} (${periodo})`,
         content_ids: [`${plano}_${periodo}`],
         content_type: "product",
+        plano,
+        periodo,
+        transaction_id: cobrancaId,
+        order_id: cobrancaId,
       },
     });
   } catch (e) {

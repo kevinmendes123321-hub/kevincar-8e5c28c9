@@ -3,7 +3,14 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 const schema = z.object({
-  eventName: z.enum(["CompleteRegistration", "StartTrial", "InitiateCheckout"]),
+  eventName: z.enum([
+    "CompleteRegistration",
+    "InitiateCheckout",
+    "AddPaymentInfo",
+    "RegistrationStarted",
+    "RegistrationStepCompleted",
+    "ViewPlans",
+  ]),
   /** Gerado UMA vez no navegador e reaproveitado aqui (deduplicação). */
   eventId: z.string().trim().min(6).max(120),
   eventSourceUrl: z.string().trim().max(500).nullish(),
@@ -16,6 +23,8 @@ const schema = z.object({
   value: z.number().nonnegative().max(1_000_000).nullish(),
   plano: z.string().trim().max(40).nullish(),
   periodo: z.string().trim().max(20).nullish(),
+  step: z.number().int().min(1).max(10).nullish(),
+  contentName: z.string().trim().max(120).nullish(),
 });
 
 export const rastrearEventoMeta = createServerFn({ method: "POST" })
@@ -36,10 +45,17 @@ export const rastrearEventoMeta = createServerFn({ method: "POST" })
         custom["value"] = data.value;
         custom["currency"] = "BRL";
       }
+      if (typeof data.step === "number") custom["step"] = data.step;
+      if (data.contentName) custom["content_name"] = data.contentName;
       if (data.plano) {
-        custom["content_name"] = `Gestor Pro ${data.plano}${data.periodo ? ` (${data.periodo})` : ""}`;
+        if (!data.contentName) {
+          custom["content_name"] =
+            `Gestor Pro ${data.plano}${data.periodo ? ` (${data.periodo})` : ""}`;
+        }
         custom["content_ids"] = [`${data.plano}${data.periodo ? `_${data.periodo}` : ""}`];
         custom["content_type"] = "product";
+        custom["plano"] = data.plano;
+        if (data.periodo) custom["periodo"] = data.periodo;
       }
 
       const { enviarEventoMeta } = await import("@/lib/meta-capi.server");

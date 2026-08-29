@@ -10,9 +10,12 @@ const VERSAO = "v21.0";
 
 export type EventoCapi =
   | "CompleteRegistration"
-  | "StartTrial"
   | "InitiateCheckout"
-  | "Purchase";
+  | "AddPaymentInfo"
+  | "Purchase"
+  | "RegistrationStarted"
+  | "RegistrationStepCompleted"
+  | "ViewPlans";
 
 export type DadosUsuarioMeta = {
   email?: string | null;

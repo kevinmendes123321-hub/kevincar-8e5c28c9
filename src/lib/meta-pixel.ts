@@ -24,12 +24,32 @@ export function rotaComPixelMeta(pathname: string): boolean {
   return ROTAS_META.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
-export type EventoMeta =
+/** Eventos padrão da Meta. */
+export type EventoPadrao =
   | "PageView"
   | "ViewContent"
   | "CompleteRegistration"
-  | "StartTrial"
-  | "InitiateCheckout";
+  | "InitiateCheckout"
+  | "AddPaymentInfo"
+  | "Purchase";
+
+/** Eventos personalizados (enviados com trackCustom). */
+export type EventoCustom =
+  | "RegistrationStarted"
+  | "RegistrationStepCompleted"
+  | "ViewPlans";
+
+export type EventoMeta = EventoPadrao | EventoCustom;
+
+const CUSTOMIZADOS: readonly EventoCustom[] = [
+  "RegistrationStarted",
+  "RegistrationStepCompleted",
+  "ViewPlans",
+];
+
+export function ehEventoCustom(evento: EventoMeta): evento is EventoCustom {
+  return (CUSTOMIZADOS as readonly string[]).includes(evento);
+}
 
 type Fbq = (...args: unknown[]) => void;
 
@@ -47,6 +67,27 @@ export function novoEventId(): string {
     /* ignora */
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
+ * Trava anti-duplicidade por sessão do navegador.
+ * Retorna true na primeira vez que a chave aparece.
+ */
+export function primeiraVezNaSessao(chave: string): boolean {
+  if (typeof window === "undefined") return false;
+  const k = `meta:once:${chave}`;
+  try {
+    if (window.sessionStorage.getItem(k)) return false;
+    window.sessionStorage.setItem(k, "1");
+    return true;
+  } catch {
+    // Sem sessionStorage (modo restrito): usa memória do próprio documento.
+    const w = window as unknown as { __metaOnce?: Set<string> };
+    w.__metaOnce ??= new Set<string>();
+    if (w.__metaOnce.has(k)) return false;
+    w.__metaOnce.add(k);
+    return true;
+  }
 }
 
 function lerCookie(nome: string): string | null {
@@ -78,7 +119,8 @@ export function dispararPixel(
   const f = fbq();
   if (!f) return;
   try {
-    f("track", evento, parametros ?? {}, { eventID: eventId });
+    const metodo = ehEventoCustom(evento) ? "trackCustom" : "track";
+    f(metodo, evento, parametros ?? {}, { eventID: eventId });
   } catch {
     /* rastreamento nunca quebra a aplicação */
   }
