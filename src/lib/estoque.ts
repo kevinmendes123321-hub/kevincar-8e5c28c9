@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcesso } from "@/hooks/use-acesso";
 import type { TipoNegocio } from "@/lib/servicos-catalogo";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 
 export type Produto = {

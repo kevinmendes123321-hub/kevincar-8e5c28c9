@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Search, Pencil, Trash2, Users, History, EyeOff, RotateCcw, User, Phone, Mail, MapPin } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 import { ClienteDialog, type ClienteBasico } from "@/components/cliente-dialog";
 import { HistoricoCliente } from "@/components/historico-cliente";

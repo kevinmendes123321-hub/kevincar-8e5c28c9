@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { lerPlaca } from "@/lib/placa.functions";
 import { useAcesso } from "@/hooks/use-acesso";
 import { EmpresaAtiva } from "@/components/empresa-ativa";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 import {
   completarItens,

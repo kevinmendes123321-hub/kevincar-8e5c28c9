@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Search, Car, ScanLine, Pencil, Trash2, Wrench, Calendar, Palette, CreditCard, Eye } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 import { LeituraPlacaDialog } from "@/components/leitura-placa-dialog";
 import { PageHeader } from "@/components/page-header";

@@ -4,6 +4,7 @@ import { UpsellCard } from "@/components/recurso-gate";
 import { useAcesso } from "@/hooks/use-acesso";
 import { useQuery } from "@tanstack/react-query";
 import {
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
   format,
   parse,
   isValid,
