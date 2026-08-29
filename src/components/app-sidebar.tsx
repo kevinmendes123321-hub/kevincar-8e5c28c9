@@ -229,6 +229,7 @@ export function AppSidebar() {
               </div>
             )}
           </div>
+          {!collapsed && <SeletorEmpresa className="mt-3" />}
         </SidebarHeader>
 
         <SidebarContent>
