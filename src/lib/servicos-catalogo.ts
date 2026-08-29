@@ -86,16 +86,21 @@ export const SUGESTOES: Record<TipoNegocio, { nome: string; categoria: string }[
 };
 
 export function useServicosCatalogo(apenasAtivos = true) {
+  const { contexto } = useAcesso();
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
   return useQuery({
-    queryKey: ["servicos-catalogo"],
+    queryKey: ["servicos-catalogo", orgId],
+    enabled: !!orgId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("servicos_catalogo")
         .select("id, nome, categoria, descricao, valor_padrao, tempo_estimado_min, ativo")
+        .eq("organization_id", orgId!)
         .order("nome");
       if (error) throw error;
       return (data ?? []) as ServicoCatalogo[];
     },
+
     select: (linhas) => (apenasAtivos ? linhas.filter((s) => s.ativo) : linhas),
   });
 }
