@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Logo } from "@/components/logo";
 import { useAcesso } from "@/hooks/use-acesso";
+import { supabase } from "@/integrations/supabase/client";
 import { SEGMENTOS } from "@/lib/onboarding.server";
 import { rotuloEquipe } from "@/lib/equipe";
 import { configSegmento } from "@/lib/segmento-item";
@@ -120,6 +121,17 @@ export function AppSidebar() {
   const nomeOficina = contexto?.organizacao_nome ?? "Meu negócio";
   const segmento = (contexto as any)?.organizacao_segmento as string | null | undefined;
   const rotulo = SEGMENTOS.find((s) => s.value === segmento)?.label ?? segmento ?? "Gestão de serviços";
+  const [emailConta, setEmailConta] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (ativo) setEmailConta(data.user?.email ?? null);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const cfgItem = configSegmento(segmento);
 
@@ -209,6 +221,11 @@ export function AppSidebar() {
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-sm font-bold tracking-tight">{nomeOficina}</p>
                 <p className="truncate text-xs text-sidebar-foreground/70">{rotulo}</p>
+                {emailConta && (
+                  <p className="truncate text-[11px] text-sidebar-foreground/50" title={emailConta}>
+                    {emailConta}
+                  </p>
+                )}
               </div>
             )}
           </div>
