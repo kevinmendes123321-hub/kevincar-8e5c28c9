@@ -83,6 +83,13 @@ function CriarConta() {
   const checarEmail = useServerFn(verificarEmailNoAvanco);
 
   const [etapa, setEtapa] = useState(1);
+
+  // Início do cadastro: chegou aqui vindo de "Criar conta" / "Testar grátis".
+  // Uma única vez por sessão, sem duplicar em re-render ou volta de etapa.
+  useEffect(() => {
+    void rastrearMeta("RegistrationStarted", { umaVezPorSessao: "registration-started" });
+  }, []);
+
   const [verSenha, setVerSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [checandoEmail, setChecandoEmail] = useState(false);
