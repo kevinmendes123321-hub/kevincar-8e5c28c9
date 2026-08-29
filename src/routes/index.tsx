@@ -307,7 +307,7 @@ function Dashboard() {
   }, [dbFiltrados]);
 
   const faturadoHoje = useMemo(() => {
-    return lancamentos
+    return listaOS
       .filter((l) => l.data === hojeISO)
       .reduce((a, l) => a + Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0), 0);
   }, [lancamentos, hojeISO]);
@@ -330,7 +330,7 @@ function Dashboard() {
   const mesPassado = useMemo(() => {
     const ref = subMonths(hoje, 1);
     const faixa = { start: startOfMonth(ref), end: endOfMonth(ref) };
-    const os = lancamentos.filter((l) => {
+    const os = listaOS.filter((l) => {
       const d = parseISODate(l.data);
       return !!d && isWithinInterval(d, faixa);
     });
@@ -343,7 +343,7 @@ function Dashboard() {
 
   const mesAtualResumo = useMemo(() => {
     const faixa = { start: startOfMonth(hoje), end: endOfMonth(hoje) };
-    const os = lancamentos.filter((l) => {
+    const os = listaOS.filter((l) => {
       const d = parseISODate(l.data);
       return !!d && isWithinInterval(d, faixa);
     });
