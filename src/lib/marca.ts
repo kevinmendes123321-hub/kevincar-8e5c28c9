@@ -17,7 +17,7 @@ export const MARCA = {
    * Domínio público oficial. ÚNICO lugar a alterar quando o domínio
    * definitivo do Gestor Pro for configurado (sem barra no final).
    */
-  siteUrl: "https://kevincar.lovable.app",
+  siteUrl: "https://www.meugestorpro.com",
   /**
    * WhatsApp oficial de SUPORTE DA PLATAFORMA (somente dígitos, com DDI).
    * Nunca usar o telefone de uma organização cliente.
