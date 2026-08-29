@@ -32,15 +32,23 @@ export function useOrgAtiva() {
     enabled: isSuperAdmin,
     queryKey: ["empresas-super-admin"],
     staleTime: 60_000,
+    retry: false,
     queryFn: async () => {
-      const lista = (await carregar()) as any[];
-      return lista.map((o) => ({
-        id: o.id,
-        nome: o.nome,
-        arquivada_em: o.arquivada_em ?? null,
-      })) as Empresa[];
+      try {
+        const lista = (await carregar()) as any[];
+        if (!Array.isArray(lista)) return [] as Empresa[];
+        return lista.map((o) => ({
+          id: o.id,
+          nome: o.nome,
+          arquivada_em: o.arquivada_em ?? null,
+        })) as Empresa[];
+      } catch {
+        // Sem privilégio de administrador geral: mantém apenas a empresa própria.
+        return [] as Empresa[];
+      }
     },
   });
+
 
   const escopo = useMemo(() => {
     if (!isSuperAdmin) return orgPropria;
