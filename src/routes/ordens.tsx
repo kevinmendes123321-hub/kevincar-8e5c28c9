@@ -147,6 +147,7 @@ function parseDiaMes(value: string, ano: number): Date | null {
 type Item = {
   id: string;
   data: string;
+  criadoEm: string;
   descricao: string;
   tipo: "Serviço" | "Scanner" | "Peça" | "Custo";
   valor: number;
@@ -169,6 +170,7 @@ type LancamentoRow = {
   id: string;
   numero: number | null;
   data: string;
+  created_at: string;
   descricao: string;
   valor: number;
   pago: boolean;
@@ -588,19 +590,23 @@ function ServicosPage() {
 
   const orgId = (contexto as any)?.organization_id as string | null | undefined;
 
-  const { data: lancamentos = [] } = useQuery({
+  const { data: resultadoLancamentos } = useQuery({
     enabled: !!orgId,
     queryKey: ["lancamentos", podeFinanceiro, orgId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error, count } = await (supabase as any)
         .from(origemOS(podeFinanceiro))
-        .select("*")
+        .select("*", { count: "exact" })
         .eq("organization_id", orgId)
-        .order("data", { ascending: true });
+        .order("created_at", { ascending: false })
+        .order("numero", { ascending: false });
       if (error) throw error;
-      return completarOS((data ?? []) as any[]) as unknown as LancamentoRow[];
+      const registros = completarOS((data ?? []) as any[]) as unknown as LancamentoRow[];
+      return { registros, totalExato: count ?? registros.length };
     },
   });
+  const lancamentos = resultadoLancamentos?.registros ?? [];
+  const totalRegistros = resultadoLancamentos?.totalExato ?? 0;
 
   const { data: clientes = [], refetch: recarregarClientes } = useQuery({
     enabled: !!orgId,
@@ -985,6 +991,7 @@ function ServicosPage() {
         dbId: l.id,
         numero: l.numero ?? null,
         data: `${d}/${m}`,
+        criadoEm: l.created_at,
         date: parseDiaMes(`${d}/${m}`, Number(ano)),
         descricao: l.descricao,
         veiculo: l.veiculo ?? "",
@@ -1003,6 +1010,11 @@ function ServicosPage() {
 
 
     const todos = doBanco
+      .sort((a, b) => {
+        const porCriacao = new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime();
+        if (porCriacao !== 0) return porCriacao;
+        return (b.numero ?? 0) - (a.numero ?? 0);
+      })
       .filter((i) => {
         if (filtro === "pagos") return i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia";
         if (filtro === "pendentes") return !(i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia");
@@ -1011,7 +1023,7 @@ function ServicosPage() {
 
     if (!range) return todos;
     return todos.filter((i) => (i.date ? isWithinInterval(i.date, range) : false));
-  }, [lancamentos, range, nomesClientes]);
+  }, [filtro, lancamentos, range, nomesClientes, nomesEquipe]);
 
 
   const total = dados.reduce((s, i) => s + i.valor, 0);
@@ -1092,15 +1104,7 @@ function ServicosPage() {
 
 
   const grupos = useMemo(() => {
-    const mapa = new Map<string, { itens: Item[]; date: Date | null }>();
-    for (const item of lista) {
-      const atual = mapa.get(item.data) ?? { itens: [], date: item.date ?? null };
-      atual.itens.push(item);
-      mapa.set(item.data, atual);
-    }
-    return [...mapa.entries()].sort(
-      (a, b) => (b[1].date?.getTime() ?? 0) - (a[1].date?.getTime() ?? 0),
-    );
+    return lista.map((item) => [item.id, { itens: [item], date: item.date ?? null }] as const);
   }, [lista]);
 
   const labelPeriodo = range
@@ -2197,7 +2201,18 @@ function ServicosPage() {
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/50 pt-4 text-sm">
+            <span className="font-semibold text-foreground">
+              {totalRegistros} {totalRegistros === 1 ? "registro carregado" : "registros carregados"}
+            </span>
+            {lista.length !== totalRegistros && (
+              <span className="text-muted-foreground">
+                {lista.length} de {totalRegistros} exibidos
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 overflow-x-auto">
             <Table className="relative min-w-[1000px]">
               <TableHeader className="bg-muted/30">
                 <TableRow className="hover:bg-transparent">
@@ -2215,8 +2230,8 @@ function ServicosPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {grupos.map(([data, grupo]) => (
-                  <Fragment key={data}>
+                {grupos.map(([chave, grupo]) => (
+                  <Fragment key={chave}>
                     {grupo.itens.map((item: any) => {
                       const scanner = item.valorScanner ?? 0;
                       const servicoValor = item.valor - scanner;
