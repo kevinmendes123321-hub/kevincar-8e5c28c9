@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Logo } from "@/components/logo";
 import { useAcesso } from "@/hooks/use-acesso";
+import { supabase } from "@/integrations/supabase/client";
 import { SEGMENTOS } from "@/lib/onboarding.server";
 import { rotuloEquipe } from "@/lib/equipe";
 import { configSegmento } from "@/lib/segmento-item";
