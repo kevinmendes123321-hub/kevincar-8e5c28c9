@@ -4,6 +4,7 @@ import { z } from "zod";
 
 const schema = z.object({
   eventName: z.enum([
+    "ViewContent",
     "CompleteRegistration",
     "InitiateCheckout",
     "AddPaymentInfo",

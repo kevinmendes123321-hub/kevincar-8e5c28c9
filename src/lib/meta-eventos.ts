@@ -36,6 +36,22 @@ export type DadosEventoMeta = {
   umaVezPorSessao?: string | null;
 };
 
+/** ID anônimo e estável do navegador. Não contém nenhum dado pessoal. */
+function idAnonimo(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const k = "meta:anon-id";
+    let v = window.localStorage.getItem(k);
+    if (!v) {
+      v = novoEventId();
+      window.localStorage.setItem(k, v);
+    }
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 export async function rastrearMeta(
   evento: EventoDuplo,
   dados: DadosEventoMeta = {},
@@ -44,6 +60,9 @@ export async function rastrearMeta(
 
   const eventId = novoEventId();
   const { fbp, fbc } = dadosNavegadorMeta();
+  // Identificador anônimo do navegador (não é dado pessoal) — melhora a
+  // correspondência quando ainda não há e-mail nem cookie _fbp.
+  const externalId = dados.externalId ?? idAnonimo();
 
   const parametros: Record<string, unknown> = {};
   if (typeof dados.value === "number") {
@@ -76,7 +95,7 @@ export async function rastrearMeta(
         email: dados.email ?? null,
         telefone: dados.telefone ?? null,
         nome: dados.nome ?? null,
-        externalId: dados.externalId ?? null,
+        externalId,
         value: dados.value ?? null,
         plano: dados.plano ?? null,
         periodo: dados.periodo ?? null,
