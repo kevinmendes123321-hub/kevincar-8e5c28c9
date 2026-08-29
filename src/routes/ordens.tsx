@@ -144,6 +144,25 @@ function parseDiaMes(value: string, ano: number): Date | null {
   return isValid(date) ? date : null;
 }
 
+/** Situações em que a OS é considerada integralmente recebida. */
+const SITUACOES_QUITADAS = ["pago", "cortesia", "garantia"];
+
+/** Total real da OS: serviços + scanner − desconto. */
+function totalOS(l: { valor: number | null; valor_scanner?: number | null; desconto?: number | null }) {
+  return Number(l.valor ?? 0) + Number(l.valor_scanner ?? 0) - Number(l.desconto ?? 0);
+}
+
+/** Valor efetivamente recebido da OS, considerando pagamento parcial. */
+function recebidoOS(
+  l: { situacao_pagamento?: string | null; valor_recebido?: number | null },
+  total: number,
+) {
+  if (SITUACOES_QUITADAS.includes(l.situacao_pagamento ?? "")) return total;
+  const parcial = Number(l.valor_recebido ?? 0);
+  if (!Number.isFinite(parcial) || parcial <= 0) return 0;
+  return Math.min(parcial, total);
+}
+
 type Item = {
   id: string;
   data: string;
@@ -151,6 +170,8 @@ type Item = {
   descricao: string;
   tipo: "Serviço" | "Scanner" | "Peça" | "Custo";
   valor: number;
+  /** Valor já recebido desta OS (inclui pagamentos parciais). */
+  recebido: number;
   situacao_pagamento: string;
   dbId?: string;
   numero?: number | null;
@@ -164,6 +185,7 @@ type Item = {
   status?: string;
   responsavel?: string;
 };
+
 
 
 type LancamentoRow = {
@@ -592,15 +614,7 @@ function ServicosPage() {
   const orgId = (contexto as any)?.organization_id as string | null | undefined;
   const origemConsultada = origemOS(podeFinanceiro);
 
-  const {
-    data: resultadoLancamentos,
-    error: erroLancamentos,
-    isError: falhouLancamentos,
-    isFetching: buscandoLancamentos,
-    isSuccess: carregouLancamentos,
-    dataUpdatedAt: lancamentosAtualizadosEm,
-    refetch: atualizarDiagnostico,
-  } = useQuery({
+  const { data: resultadoLancamentos } = useQuery({
     enabled: !!orgId,
     queryKey: ["lancamentos", podeFinanceiro, orgId],
     queryFn: async () => {
@@ -613,45 +627,15 @@ function ServicosPage() {
       if (error) throw error;
       const respostaBruta = (data ?? []) as LancamentoRow[];
       const registros = completarOS(respostaBruta as any[]) as unknown as LancamentoRow[];
-      const recorteSeguro = respostaBruta
-        .filter((linha) => linha.created_at >= "2026-08-25" && linha.created_at < "2026-08-29")
-        .map(({ id, numero, data: dataOS, created_at, organization_id, status }) => ({
-          id,
-          numero,
-          data: dataOS,
-          created_at,
-          organization_id,
-          status,
-        }));
-      const diagnostico = {
-        organization_id: orgId,
-        fonte: origemConsultada,
-        total_exato: count ?? respostaBruta.length,
-        linhas_recebidas: respostaBruta.length,
-        primeira_os: recorteSeguro.length ? recorteSeguro[0] : null,
-        primeira_resposta: respostaBruta[0]
-          ? { id: respostaBruta[0].id, numero: respostaBruta[0].numero, created_at: respostaBruta[0].created_at }
-          : null,
-        ultima_resposta: respostaBruta.at(-1)
-          ? { id: respostaBruta.at(-1)?.id, numero: respostaBruta.at(-1)?.numero, created_at: respostaBruta.at(-1)?.created_at }
-          : null,
-        os_25_a_28: recorteSeguro,
-        filtros_backend: ["organization_id"],
-      };
-      console.log("[Diagnóstico OS] resposta bruta segura", diagnostico);
       return {
         registros,
         totalExato: count ?? registros.length,
-        totalBruto: respostaBruta.length,
-        recorteSeguro,
       };
     },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
   });
   const lancamentos = resultadoLancamentos?.registros ?? [];
   const totalRegistros = resultadoLancamentos?.totalExato ?? 0;
+
 
   const { data: clientes = [], refetch: recarregarClientes } = useQuery({
     enabled: !!orgId,
@@ -1031,6 +1015,7 @@ function ServicosPage() {
     const doBanco: Item[] = lancamentos.map((l) => {
       const [ano, m, d] = l.data.split("-");
       const scanner = Number(l.valor_scanner ?? 0);
+      const valorTotal = totalOS(l);
       return {
         id: `db-${l.id}`,
         dbId: l.id,
@@ -1046,7 +1031,8 @@ function ServicosPage() {
         usouScanner: Boolean(l.usou_scanner),
         valorScanner: scanner,
         tipo: "Serviço" as Item["tipo"],
-        valor: Number(l.valor) + scanner,
+        valor: valorTotal,
+        recebido: recebidoOS(l, valorTotal),
         situacao_pagamento: l.situacao_pagamento,
         status: l.status,
         responsavel: l.responsavel_id ? (nomesEquipe.get(l.responsavel_id) ?? "") : "",
@@ -1061,8 +1047,8 @@ function ServicosPage() {
         return (b.numero ?? 0) - (a.numero ?? 0);
       })
       .filter((i) => {
-        if (filtro === "pagos") return i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia";
-        if (filtro === "pendentes") return !(i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia");
+        if (filtro === "pagos") return SITUACOES_QUITADAS.includes(i.situacao_pagamento);
+        if (filtro === "pendentes") return !SITUACOES_QUITADAS.includes(i.situacao_pagamento);
         return true;
       });
 
@@ -1072,8 +1058,8 @@ function ServicosPage() {
 
 
   const total = dados.reduce((s, i) => s + i.valor, 0);
-  const recebido = dados.filter((i) => i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia").reduce((s, i) => s + i.valor, 0);
-  const pendente = total - recebido;
+  const recebido = dados.reduce((s, i) => s + i.recebido, 0);
+  const pendente = dados.reduce((s, i) => s + Math.max(i.valor - i.recebido, 0), 0);
 
   // Cálculos para variações e sparklines
   const dadosPassados = useMemo(() => {
@@ -1086,9 +1072,10 @@ function ServicosPage() {
     return lancamentos
       .map((l) => {
         const [ano, m, d] = l.data.split("-");
-        const scanner = Number(l.valor_scanner ?? 0);
+        const valorTotal = totalOS(l);
         return {
-          valor: Number(l.valor) + scanner,
+          valor: valorTotal,
+          recebido: recebidoOS(l, valorTotal),
           situacao_pagamento: l.situacao_pagamento,
           date: parseDiaMes(`${d}/${m}`, Number(ano)),
         };
@@ -1097,8 +1084,9 @@ function ServicosPage() {
   }, [lancamentos, range]);
 
   const totalPassado = dadosPassados.reduce((s, i) => s + i.valor, 0);
-  const recebidoPassado = dadosPassados.filter((i) => i.situacao_pagamento === "pago" || i.situacao_pagamento === "cortesia" || i.situacao_pagamento === "garantia").reduce((s, i) => s + i.valor, 0);
-  const pendentePassado = totalPassado - recebidoPassado;
+  const recebidoPassado = dadosPassados.reduce((s, i) => s + i.recebido, 0);
+  const pendentePassado = dadosPassados.reduce((s, i) => s + Math.max(i.valor - i.recebido, 0), 0);
+
   const servicosPassado = dadosPassados.length;
 
   const variacao = (atual: number, passado: number) => {
@@ -1152,13 +1140,8 @@ function ServicosPage() {
     return lista.map((item) => [item.id, { itens: [item], date: item.date ?? null }] as const);
   }, [lista]);
 
-  const etapasDiagnostico = {
-    respostaBruta: resultadoLancamentos?.totalBruto ?? 0,
-    aposCompletarOS: lancamentos.length,
-    aposPeriodoPagamento: dados.length,
-    aposBuscaStatus: lista.length,
-    tabela: grupos.length,
-  };
+
+
 
   const labelPeriodo = range
     ? range.start.getTime() === startOfDay(range.end).getTime()
@@ -2265,51 +2248,8 @@ function ServicosPage() {
             )}
           </div>
 
-          <div className="mt-3 border border-warning/40 bg-warning/5 p-3 text-xs text-foreground" role="status">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold">Diagnóstico temporário da consulta</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Organização: <span className="font-mono text-foreground">{orgId ?? "indisponível"}</span>
-                  </p>
-                  <p className="text-muted-foreground">
-                    Fonte: <span className="font-mono text-foreground">{origemConsultada}</span> · financeiro: {podeFinanceiro ? "sim" : "não"}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Estado: {buscandoLancamentos ? "atualizando" : falhouLancamentos ? "erro" : carregouLancamentos ? "sucesso" : "aguardando"}
-                    {lancamentosAtualizadosEm > 0 ? ` · ${new Date(lancamentosAtualizadosEm).toLocaleTimeString("pt-BR")}` : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!orgId || buscandoLancamentos}
-                  onClick={() => void atualizarDiagnostico()}
-                >
-                  {buscandoLancamentos && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Atualizar diagnóstico
-                </Button>
-              </div>
 
-              <p className="mt-3 font-mono text-muted-foreground">
-                Backend {etapasDiagnostico.respostaBruta} → completarOS {etapasDiagnostico.aposCompletarOS} → período/pagamento {etapasDiagnostico.aposPeriodoPagamento} → busca/status {etapasDiagnostico.aposBuscaStatus} → tabela {etapasDiagnostico.tabela}
-              </p>
-              <p className="mt-1 text-muted-foreground">
-                Filtros no backend: somente organization_id. Sem filtro de data, limite ou paginação.
-              </p>
-              {falhouLancamentos && (
-                <p className="mt-2 text-destructive">
-                  Erro: {erroLancamentos instanceof Error ? erroLancamentos.message : "falha desconhecida"}
-                </p>
-              )}
-              <details className="mt-2">
-                <summary className="cursor-pointer font-medium">OS criadas de 25 a 28/08 ({resultadoLancamentos?.recorteSeguro.length ?? 0})</summary>
-                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-[11px]">
-                  {JSON.stringify(resultadoLancamentos?.recorteSeguro ?? [], null, 2)}
-                </pre>
-              </details>
-          </div>
+
 
           <div className="mt-3 overflow-x-auto">
             <Table className="relative min-w-[1000px]">
