@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
+import { MARCA } from "@/lib/marca";
+
 const BASE_URL = MARCA.siteUrl;
 
 interface SitemapEntry {
