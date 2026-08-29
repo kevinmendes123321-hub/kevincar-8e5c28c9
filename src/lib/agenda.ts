@@ -125,14 +125,17 @@ const limitesISO = (de: string, ate: string) => ({
 
 /** Agendamentos entre dois dias (inclusive), ordenados por horário. */
 export function useAgendamentosPeriodo(de: string, ate: string, habilitado = true) {
+  const { contexto } = useAcesso();
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
   return useQuery({
-    queryKey: ["agendamentos", de, ate],
-    enabled: habilitado,
+    queryKey: ["agendamentos", de, ate, orgId],
+    enabled: habilitado && !!orgId,
     queryFn: async () => {
       const { de: inicio, ate: fim } = limitesISO(de, ate);
       const { data, error } = await supabase
         .from("agendamentos")
         .select(CAMPOS)
+        .eq("organization_id", orgId!)
         .gte("inicio", inicio)
         .lte("inicio", fim)
         .order("inicio", { ascending: true });
@@ -141,6 +144,7 @@ export function useAgendamentosPeriodo(de: string, ate: string, habilitado = tru
     },
   });
 }
+
 
 /** Agendamentos de um dia (ordenados por horário). */
 export function useAgendamentosDoDia(dia: string, habilitado = true) {
