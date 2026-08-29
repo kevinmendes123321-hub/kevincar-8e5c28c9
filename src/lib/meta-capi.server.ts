@@ -9,6 +9,7 @@
 const VERSAO = "v21.0";
 
 export type EventoCapi =
+  | "ViewContent"
   | "CompleteRegistration"
   | "InitiateCheckout"
   | "AddPaymentInfo"
