@@ -168,6 +168,7 @@ type Item = {
 
 type LancamentoRow = {
   id: string;
+  organization_id: string;
   numero: number | null;
   data: string;
   created_at: string;
@@ -337,7 +338,7 @@ function ServicosPage() {
   const { data: produtosEstoque = [] } = useProdutos(true);
   const [itemScanner, setItemScanner] = useState<string | null>(null);
   const reconciliar = useServerFn(reconciliarEstoqueOS);
-  const { contexto, temRecurso, pode } = useAcesso();
+  const { contexto, temRecurso, pode, isSuperAdmin } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
   // Sem "financeiro.ver" os valores não são lidos do banco; não exibimos zeros falsos.
   const money = (v: number) => (podeFinanceiro ? brl(v) : "—");
@@ -589,21 +590,65 @@ function ServicosPage() {
 
 
   const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const origemConsultada = origemOS(podeFinanceiro);
 
-  const { data: resultadoLancamentos } = useQuery({
+  const {
+    data: resultadoLancamentos,
+    error: erroLancamentos,
+    isError: falhouLancamentos,
+    isFetching: buscandoLancamentos,
+    isSuccess: carregouLancamentos,
+    dataUpdatedAt: lancamentosAtualizadosEm,
+    refetch: atualizarDiagnostico,
+  } = useQuery({
     enabled: !!orgId,
     queryKey: ["lancamentos", podeFinanceiro, orgId],
     queryFn: async () => {
       const { data, error, count } = await (supabase as any)
-        .from(origemOS(podeFinanceiro))
+        .from(origemConsultada)
         .select("*", { count: "exact" })
         .eq("organization_id", orgId)
         .order("created_at", { ascending: false })
         .order("numero", { ascending: false });
       if (error) throw error;
-      const registros = completarOS((data ?? []) as any[]) as unknown as LancamentoRow[];
-      return { registros, totalExato: count ?? registros.length };
+      const respostaBruta = (data ?? []) as LancamentoRow[];
+      const registros = completarOS(respostaBruta as any[]) as unknown as LancamentoRow[];
+      const recorteSeguro = respostaBruta
+        .filter((linha) => linha.created_at >= "2026-08-25" && linha.created_at < "2026-08-29")
+        .map(({ id, numero, data: dataOS, created_at, organization_id, status }) => ({
+          id,
+          numero,
+          data: dataOS,
+          created_at,
+          organization_id,
+          status,
+        }));
+      const diagnostico = {
+        organization_id: orgId,
+        fonte: origemConsultada,
+        total_exato: count ?? respostaBruta.length,
+        linhas_recebidas: respostaBruta.length,
+        primeira_os: recorteSeguro.length ? recorteSeguro[0] : null,
+        primeira_resposta: respostaBruta[0]
+          ? { id: respostaBruta[0].id, numero: respostaBruta[0].numero, created_at: respostaBruta[0].created_at }
+          : null,
+        ultima_resposta: respostaBruta.at(-1)
+          ? { id: respostaBruta.at(-1)?.id, numero: respostaBruta.at(-1)?.numero, created_at: respostaBruta.at(-1)?.created_at }
+          : null,
+        os_25_a_28: recorteSeguro,
+        filtros_backend: ["organization_id"],
+      };
+      console.log("[Diagnóstico OS] resposta bruta segura", diagnostico);
+      return {
+        registros,
+        totalExato: count ?? registros.length,
+        totalBruto: respostaBruta.length,
+        recorteSeguro,
+      };
     },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
   const lancamentos = resultadoLancamentos?.registros ?? [];
   const totalRegistros = resultadoLancamentos?.totalExato ?? 0;
@@ -1106,6 +1151,14 @@ function ServicosPage() {
   const grupos = useMemo(() => {
     return lista.map((item) => [item.id, { itens: [item], date: item.date ?? null }] as const);
   }, [lista]);
+
+  const etapasDiagnostico = {
+    respostaBruta: resultadoLancamentos?.totalBruto ?? 0,
+    aposCompletarOS: lancamentos.length,
+    aposPeriodoPagamento: dados.length,
+    aposBuscaStatus: lista.length,
+    tabela: grupos.length,
+  };
 
   const labelPeriodo = range
     ? range.start.getTime() === startOfDay(range.end).getTime()
@@ -2211,6 +2264,54 @@ function ServicosPage() {
               </span>
             )}
           </div>
+
+          {isSuperAdmin && (
+            <div className="mt-3 border border-warning/40 bg-warning/5 p-3 text-xs text-foreground" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">Diagnóstico temporário da consulta</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Organização: <span className="font-mono text-foreground">{orgId ?? "indisponível"}</span>
+                  </p>
+                  <p className="text-muted-foreground">
+                    Fonte: <span className="font-mono text-foreground">{origemConsultada}</span> · financeiro: {podeFinanceiro ? "sim" : "não"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Estado: {buscandoLancamentos ? "atualizando" : falhouLancamentos ? "erro" : carregouLancamentos ? "sucesso" : "aguardando"}
+                    {lancamentosAtualizadosEm > 0 ? ` · ${new Date(lancamentosAtualizadosEm).toLocaleTimeString("pt-BR")}` : ""}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!orgId || buscandoLancamentos}
+                  onClick={() => void atualizarDiagnostico()}
+                >
+                  {buscandoLancamentos && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Atualizar diagnóstico
+                </Button>
+              </div>
+
+              <p className="mt-3 font-mono text-muted-foreground">
+                Backend {etapasDiagnostico.respostaBruta} → completarOS {etapasDiagnostico.aposCompletarOS} → período/pagamento {etapasDiagnostico.aposPeriodoPagamento} → busca/status {etapasDiagnostico.aposBuscaStatus} → tabela {etapasDiagnostico.tabela}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                Filtros no backend: somente organization_id. Sem filtro de data, limite ou paginação.
+              </p>
+              {falhouLancamentos && (
+                <p className="mt-2 text-destructive">
+                  Erro: {erroLancamentos instanceof Error ? erroLancamentos.message : "falha desconhecida"}
+                </p>
+              )}
+              <details className="mt-2">
+                <summary className="cursor-pointer font-medium">OS criadas de 25 a 28/08 ({resultadoLancamentos?.recorteSeguro.length ?? 0})</summary>
+                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-[11px]">
+                  {JSON.stringify(resultadoLancamentos?.recorteSeguro ?? [], null, 2)}
+                </pre>
+              </details>
+            </div>
+          )}
 
           <div className="mt-3 overflow-x-auto">
             <Table className="relative min-w-[1000px]">
