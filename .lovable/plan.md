@@ -1,12 +1,15 @@
-# Migrar o banco para uma conta Supabase própria
+# Copiar o banco atual para o Supabase novo (São Paulo)
 
-Objetivo: levar todo o Gestor Pro (estrutura, dados, usuários, arquivos) para um projeto Supabase criado por você, com acesso total ao painel deles, e passar o site da Vercel a usar esse projeto.
+Objetivo: gerar o pacote completo para copiar o Gestor Pro do banco atual para o projeto `bavkxspszsrwxqiohhlec`, incluindo schema, funções, triggers, RLS, políticas, usuários com os mesmos IDs e senhas, dados de todas as tabelas e arquivos do Storage.
 
-## Aviso importante antes de começar
+**Nesta etapa nada é alterado**: nem o banco atual, nem a Vercel, nem variáveis de ambiente, nem deploy. Só a geração do pacote, o passo a passo e as consultas de conferência. A troca de variáveis (etapa 5) e o redeploy ficam para depois, com sua autorização.
 
-O ambiente de preview aqui dentro da Lovable continuará ligado ao banco atual — não é possível desligar isso. Na prática o site em produção (Vercel + seu domínio) passa a usar o Supabase novo, e o preview aqui vira apenas ambiente de teste do código, com dados separados. Se você quiser um só banco em tudo, o caminho é usar somente a Vercel como ambiente real.
+## Aviso importante
+
+O preview aqui dentro da Lovable continuará ligado ao banco atual — não é possível desligar isso. Depois da virada, o site em produção usa o Supabase novo e o preview vira ambiente de teste com dados separados.
 
 Nada é apagado do banco atual: a migração é uma cópia. O banco de hoje fica intacto como reserva.
+
 
 ## Etapas
 
