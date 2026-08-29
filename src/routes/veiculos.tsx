@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Search, Car, ScanLine, Pencil, Trash2, Wrench, Calendar, Palette, CreditCard, Eye } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 import { LeituraPlacaDialog } from "@/components/leitura-placa-dialog";
 import { PageHeader } from "@/components/page-header";
@@ -73,16 +74,16 @@ function VeiculosPage() {
   const [editando, setEditando] = useState<Veiculo | null>(null);
   const [excluindo, setExcluindo] = useState<Veiculo | null>(null);
 
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
 
   const { data: veiculos = [], refetch } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["veiculos", orgId],
+    enabled: pronto,
+    queryKey: ["veiculos", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("veiculos")
         .select("*")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;

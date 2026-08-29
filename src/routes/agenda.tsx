@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 import {
   Ban,
   CalendarDays,
@@ -179,7 +180,7 @@ const horaDoISO = (iso: string) => {
 function AgendaPage() {
   const qc = useQueryClient();
   const { pode, contexto } = useAcesso();
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
   const podeEditar = pode("os.criar");
   const { data: org } = useOrganizacao();
   const segmento = configSegmento(org?.tipo_negocio);
@@ -209,13 +210,13 @@ function AgendaPage() {
 
   // Histórico de faltas por cliente (protege contra no-show recorrente).
   const { data: faltas = new Map<string, number>() } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["agenda-faltas", orgId],
+    enabled: pronto,
+    queryKey: ["agenda-faltas", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("agendamentos")
         .select("cliente_id")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .eq("status", "nao_compareceu")
         .not("cliente_id", "is", null);
       if (error) throw error;
@@ -233,13 +234,13 @@ function AgendaPage() {
     [agendamentos],
   );
   const { data: numerosOS = new Map<string, number>() } = useQuery({
-    queryKey: ["agenda-os", idsOS.join(","), orgId],
-    enabled: idsOS.length > 0 && !!orgId,
+    queryKey: ["agenda-os", idsOS.join(","), escopo],
+    enabled: idsOS.length > 0 && pronto,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("os_operacional")
         .select("id, numero")
-        .eq("organization_id", orgId)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .in("id", idsOS);
       if (error) throw error;
       return new Map(
@@ -250,13 +251,13 @@ function AgendaPage() {
 
 
   const { data: clientes = [] } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["clientes", orgId],
+    enabled: pronto,
+    queryKey: ["clientes", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
         .select("id, nome, telefone, ativo")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("nome");
       if (error) throw error;
       return (data ?? []) as { id: string; nome: string; telefone: string | null; ativo: boolean }[];
@@ -264,13 +265,13 @@ function AgendaPage() {
   });
 
   const { data: itens = [] } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["veiculos-agenda", orgId],
+    enabled: pronto,
+    queryKey: ["veiculos-agenda", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("veiculos")
         .select("id, nome_item, placa, marca, modelo, cliente_id")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as {
@@ -285,13 +286,13 @@ function AgendaPage() {
   });
 
   const { data: equipe = [] } = useQuery({
-    enabled: !!orgId,
-    queryKey: ["funcionarios", orgId],
+    enabled: pronto,
+    queryKey: ["funcionarios", escopo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("funcionarios")
         .select("id, nome, funcao, ativo")
-        .eq("organization_id", orgId!)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("nome");
       if (error) throw error;
       return (data ?? []) as { id: string; nome: string; funcao: string | null; ativo: boolean }[];

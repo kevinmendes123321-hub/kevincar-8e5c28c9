@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcesso } from "@/hooks/use-acesso";
 import type { TipoNegocio } from "@/lib/servicos-catalogo";
+import { useOrgAtiva } from "@/hooks/use-org-ativa";
 
 
 export type Produto = {
@@ -109,10 +110,10 @@ export function estoqueBaixo(p: Pick<Produto, "quantidade" | "estoque_minimo">) 
 export function useProdutos(apenasAtivos = false) {
   const { pode, isLoading: carregandoAcesso, contexto } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
-  const orgId = (contexto as any)?.organization_id as string | null | undefined;
+  const { orgId, escopo, pronto } = useOrgAtiva();
   return useQuery({
-    queryKey: ["produtos", apenasAtivos, podeFinanceiro, orgId],
-    enabled: !carregandoAcesso && !!orgId,
+    queryKey: ["produtos", apenasAtivos, podeFinanceiro, escopo],
+    enabled: !carregandoAcesso && pronto,
     queryFn: async () => {
       const campos = podeFinanceiro
         ? "id, nome, sku, codigo_barras, categoria, quantidade, estoque_minimo, preco_custo, preco_venda, observacao, ativo, created_at"
@@ -120,7 +121,7 @@ export function useProdutos(apenasAtivos = false) {
       let q = (supabase as any)
         .from(podeFinanceiro ? "produtos" : "produtos_operacional")
         .select(campos)
-        .eq("organization_id", orgId)
+        .filter("organization_id", orgId ? "eq" : "not.is", orgId)
         .order("nome");
       if (apenasAtivos) q = q.eq("ativo", true);
 
