@@ -1,37 +1,35 @@
-# Corrigir erro de login em produção após a migração
+# Dados em INSERT puro para colar no SQL Editor
 
-## Causa confirmada
+Você está rodando tudo pelo navegador, então o `\copy` do `05-importar.sql` não serve — ele só funciona no `psql`. Vou gerar um arquivo com os dados em `INSERT INTO ... VALUES (...)`.
 
-O endereço do banco configurado na Vercel tem um caractere a mais. Verificações feitas agora:
+## O que será gerado
 
-- O site em `www.meugestorpro.com` está publicado apontando para `https://bavkxspszsrwxqiohhlec.supabase.co`.
-- Esse endereço **não existe** (a conexão falha antes de qualquer resposta).
-- A chave pública embutida no mesmo site pertence ao projeto `bavkxspzsrwxqiohhlec` (sem o segundo `s`).
-- Esse endereço responde normalmente.
+Um arquivo novo, `05-importar-inserts.sql`, com:
 
-Ou seja: a chave está certa, a URL está errada por um caractere. Como o navegador não consegue nem alcançar o servidor, o app mostra corretamente "Sem conexão com o servidor".
+- Todos os registros de todas as tabelas do banco atual, como `INSERT` literais (sem CSV, sem `\copy`).
+- Colunas explícitas em cada `INSERT`, omitindo as colunas calculadas pelo próprio banco (`cnpj_digitos`, `cpf_digitos`).
+- Ordem respeitando as dependências entre tabelas: empresas → planos/permissões/assinaturas → clientes/funcionários/produtos/serviços/veículos → ordens de serviço → itens/movimentações/anexos → agendamentos e o restante.
+- `ON CONFLICT DO NOTHING` em todos eles, para você poder rodar de novo sem duplicar nada.
+- Um bloco final de conferência mostrando a contagem por tabela, para comparar com o relatório de origem.
 
-Verificação adicional: não existe nenhum endereço fixo do backend antigo no código. O cliente lê apenas variáveis de ambiente (`VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, com queda para `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` no servidor). O `.env` do preview aponta para o backend antigo porque é gerado automaticamente pela Lovable e só vale aqui dentro.
+Se o arquivo ficar grande demais para colar de uma vez, também entrego dividido em partes numeradas, na ordem de execução.
 
-Também confirmei que `meugestorpro.com` (sem www) está sendo servido por outra hospedagem, com uma versão diferente do site — os dois endereços não estão na mesma publicação.
+## Sobre os arquivos de Storage
 
-## O que precisa ser feito (por você, no painel da Vercel)
+Conferido no banco atual: existe apenas o bucket `emergencia`, privado, e ele está **vazio** — nenhum arquivo para transferir. A tabela de anexos de OS também não tem registros. Então, no Supabase novo, basta criar o bucket:
 
-1. Corrigir as variáveis, em Production e Preview, usando o ref **`bavkxspzsrwxqiohhlec`**:
-   - `VITE_SUPABASE_URL` = `https://bavkxspzsrwxqiohhlec.supabase.co`
-   - `SUPABASE_URL` = mesmo valor
-   - `VITE_SUPABASE_PUBLISHABLE_KEY` = chave anon do projeto novo
-   - `SUPABASE_PUBLISHABLE_KEY` = mesma chave anon
-   - `SUPABASE_SERVICE_ROLE_KEY` = chave service_role do projeto novo (nunca com prefixo `VITE_`)
-2. Remover variáveis antigas/conflitantes, principalmente qualquer `VITE_SUPABASE_ANON_KEY` (o app não lê esse nome) e qualquer valor com o ref antigo.
-3. Refazer o deploy **sem reaproveitar cache** — as variáveis `VITE_` são gravadas dentro do arquivo do site na hora do build, então mudar a variável sem novo build não tem efeito.
-4. No Supabase novo, conferir em URLs de autenticação: Site URL `https://www.meugestorpro.com` e redirects para os dois endereços (com e sem www).
-5. Colocar `meugestorpro.com` e `www.meugestorpro.com` na mesma publicação, com um deles redirecionando para o outro, para não ficarem duas versões diferentes do site no ar.
+Storage → New bucket → nome `emergencia` → deixar como privado (não marcar "Public bucket").
 
-## Ajuste opcional no código
+As políticas de acesso desse bucket já estão no arquivo de RLS que você rodou. Não há upload manual a fazer.
 
-Se quiser, posso melhorar a mensagem de erro para distinguir "endereço do servidor inválido/inalcançável" de "internet do usuário caiu", incluindo uma dica clara de configuração para o administrador. É uma mudança pequena e só na tela de login — nada de banco, RLS ou assinaturas.
+## Ordem final de execução no SQL Editor
 
-## O que não será alterado
+1. Estrutura + funções + RLS (o que você já rodou).
+2. `05-importar-inserts.sql` (o novo arquivo).
+3. `04-auth-usuarios.sql` (logins com as mesmas senhas).
+4. Criar o bucket `emergencia` privado.
+5. Conferir as contagens exibidas no final.
 
-Banco de dados, dados, RLS, usuários, assinaturas, Asaas, Meta CAPI e o backend do preview permanecem como estão.
+## Garantias
+
+Geração 100% somente leitura sobre o banco atual. Nada é alterado no banco atual, no Supabase novo, nas variáveis da Vercel ou no deploy. Nenhuma chave secreta entra no arquivo.
