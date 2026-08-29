@@ -2243,16 +2243,20 @@ function ServicosPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/50 pt-4 text-sm">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/50 pt-4 text-sm">
             <span className="font-semibold text-foreground">
               {totalRegistros} {totalRegistros === 1 ? "registro carregado" : "registros carregados"}
             </span>
-            {lista.length !== totalRegistros && (
-              <span className="text-muted-foreground">
-                {lista.length} de {totalRegistros} exibidos
-              </span>
-            )}
+            <div className="flex min-w-0 items-center gap-3">
+              {lista.length !== totalRegistros && (
+                <span className="text-muted-foreground">
+                  {lista.length} de {totalRegistros} exibidos
+                </span>
+              )}
+              <EmpresaAtiva />
+            </div>
           </div>
+
 
 
 
