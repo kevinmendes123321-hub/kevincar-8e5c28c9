@@ -10,8 +10,9 @@ Nada é apagado do banco atual: a migração é uma cópia. O banco de hoje fica
 
 ## Etapas
 
-### 1. Você cria o projeto no Supabase
-Conta própria, região Brasil (São Paulo), plano à sua escolha. Guarde a senha do banco. Depois me passe apenas a URL do projeto e a chave publicável; a service role e a senha ficam com você, cadastradas direto na Vercel.
+### 1. Projeto novo — já existe
+`bavkxspszsrwxqiohhlec`, região São Paulo, ainda sem uso: confirmei que nenhum dos endereços em produção carrega esse projeto (hoje ambos usam o backend atual). Nada a criar aqui. A service role e a senha do banco ficam só com você — não vão para o chat, para o código nem para o GitHub.
+
 
 ### 2. Eu gero o pacote de migração
 Um ZIP para download com:
