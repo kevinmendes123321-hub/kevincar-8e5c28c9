@@ -592,15 +592,7 @@ function ServicosPage() {
   const orgId = (contexto as any)?.organization_id as string | null | undefined;
   const origemConsultada = origemOS(podeFinanceiro);
 
-  const {
-    data: resultadoLancamentos,
-    error: erroLancamentos,
-    isError: falhouLancamentos,
-    isFetching: buscandoLancamentos,
-    isSuccess: carregouLancamentos,
-    dataUpdatedAt: lancamentosAtualizadosEm,
-    refetch: atualizarDiagnostico,
-  } = useQuery({
+  const { data: resultadoLancamentos } = useQuery({
     enabled: !!orgId,
     queryKey: ["lancamentos", podeFinanceiro, orgId],
     queryFn: async () => {
@@ -613,45 +605,15 @@ function ServicosPage() {
       if (error) throw error;
       const respostaBruta = (data ?? []) as LancamentoRow[];
       const registros = completarOS(respostaBruta as any[]) as unknown as LancamentoRow[];
-      const recorteSeguro = respostaBruta
-        .filter((linha) => linha.created_at >= "2026-08-25" && linha.created_at < "2026-08-29")
-        .map(({ id, numero, data: dataOS, created_at, organization_id, status }) => ({
-          id,
-          numero,
-          data: dataOS,
-          created_at,
-          organization_id,
-          status,
-        }));
-      const diagnostico = {
-        organization_id: orgId,
-        fonte: origemConsultada,
-        total_exato: count ?? respostaBruta.length,
-        linhas_recebidas: respostaBruta.length,
-        primeira_os: recorteSeguro.length ? recorteSeguro[0] : null,
-        primeira_resposta: respostaBruta[0]
-          ? { id: respostaBruta[0].id, numero: respostaBruta[0].numero, created_at: respostaBruta[0].created_at }
-          : null,
-        ultima_resposta: respostaBruta.at(-1)
-          ? { id: respostaBruta.at(-1)?.id, numero: respostaBruta.at(-1)?.numero, created_at: respostaBruta.at(-1)?.created_at }
-          : null,
-        os_25_a_28: recorteSeguro,
-        filtros_backend: ["organization_id"],
-      };
-      console.log("[Diagnóstico OS] resposta bruta segura", diagnostico);
       return {
         registros,
         totalExato: count ?? registros.length,
-        totalBruto: respostaBruta.length,
-        recorteSeguro,
       };
     },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
   });
   const lancamentos = resultadoLancamentos?.registros ?? [];
   const totalRegistros = resultadoLancamentos?.totalExato ?? 0;
+
 
   const { data: clientes = [], refetch: recarregarClientes } = useQuery({
     enabled: !!orgId,
