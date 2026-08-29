@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Logo } from "@/components/logo";
+import { SeletorEmpresa } from "@/components/seletor-empresa";
 import { useAcesso } from "@/hooks/use-acesso";
 import { supabase } from "@/integrations/supabase/client";
 import { SEGMENTOS } from "@/lib/onboarding.server";
