@@ -111,12 +111,10 @@ function CheckoutPage() {
     try {
       const r = await gerarPix({ data: { plano, forma: "pix", utm: lerUtmSalvas() } });
       setPix(r as Pix);
-      // Cobrança Pix realmente gerada = início de checkout.
-      void rastrearMeta("InitiateCheckout", {
-        value: (r as Pix).valor ?? venda?.preco ?? null,
-        plano,
-        periodo: "pix",
-      });
+      // Cobrança Pix realmente gerada = checkout iniciado com forma escolhida.
+      const valorPix = (r as Pix).valor ?? venda?.preco ?? null;
+      void rastrearMeta("InitiateCheckout", { value: valorPix, plano, periodo: "mensal" });
+      void rastrearMeta("AddPaymentInfo", { value: valorPix, plano, periodo: "mensal" });
       if ((r as Pix).pago) setConfirmado(true);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Não foi possível gerar a cobrança Pix.";
