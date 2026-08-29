@@ -15,6 +15,7 @@ import { PwaInstallButton } from "@/components/pwa-install";
 import { useAcesso } from "@/hooks/use-acesso";
 import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
 import { captchaObrigatorio, turnstileSiteKey } from "@/lib/captcha";
+import { interpretarErroAuth } from "@/lib/erro-auth";
 
 /** Detecta se o app está aberto instalado (PWA/standalone) ou veio do atalho. */
 function useModoAplicativo() {
