@@ -28,11 +28,24 @@ Um ZIP para download com:
 - `06-conferencia.sql` — compara contagem por tabela e por organização antes/depois;
 - `LEIA-ME.md` — passo a passo no SQL Editor do Supabase novo.
 
-### 3. Você executa o pacote no projeto novo
-Na ordem: schema → funções/triggers → grants/RLS → usuários → dados → conferência. Eu acompanho e corrijo qualquer erro que aparecer.
+### 3. O que você executa manualmente no Supabase novo
+
+Tudo no painel do projeto `bavkxspszsrwxqiohhlec`, nesta ordem, colando o conteúdo de cada arquivo no **SQL Editor** e clicando em Run:
+
+1. `01-schema.sql` — cria enums e as 30 tabelas.
+2. `02-funcoes-triggers.sql` — cria as 34 funções e os triggers.
+3. `03-grants-rls.sql` — liga RLS e cria todas as políticas.
+4. `04-auth-usuarios.sql` — insere os usuários em `auth.users` e `auth.identities`.
+5. Importar os dados: no SQL Editor não dá para usar `\copy`. Duas opções, ambas descritas no LEIA-ME:
+   - **Table Editor → Import data from CSV**, tabela por tabela, na ordem do arquivo `05-importar.sql`; ou
+   - `psql` na sua máquina com a senha do banco (mais rápido: roda o `05-importar.sql` inteiro de uma vez).
+6. `06-conferencia.sql` — roda no banco novo e me devolve o resultado; eu comparo com as contagens do banco atual.
+7. Storage → New bucket → `emergencia`, privado. Depois eu rodo a cópia dos arquivos com as chaves que ficam só com você (você as informa por um canal seguro, nunca no chat) ou você usa o script de cópia local que vai no pacote.
+8. Authentication → URL Configuration: Site URL e Redirect URLs com `https://www.meugestorpro.com` e `https://meugestorpro.com`; Providers: e-mail/senha ativo.
 
 ### 4. Arquivos do Storage
-O bucket privado `emergencia` é recriado no projeto novo com as mesmas políticas. Os arquivos existentes são copiados e eu confirmo a contagem.
+O bucket privado `emergencia` é recriado com as mesmas políticas (o SQL das políticas vai no `03-grants-rls.sql`). O pacote inclui um script Node de cópia dos arquivos que lê as chaves de variáveis de ambiente locais — nenhuma chave dentro do arquivo.
+
 
 ### 5. Trocar as variáveis na Vercel
 Em Production e Preview, apontando para o projeto novo:
