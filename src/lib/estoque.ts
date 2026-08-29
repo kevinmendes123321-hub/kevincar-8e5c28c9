@@ -107,11 +107,12 @@ export function estoqueBaixo(p: Pick<Produto, "quantidade" | "estoque_minimo">) 
  * que não expõe preço de custo nem de venda (restrição garantida no banco).
  */
 export function useProdutos(apenasAtivos = false) {
-  const { pode, isLoading: carregandoAcesso } = useAcesso();
+  const { pode, isLoading: carregandoAcesso, contexto } = useAcesso();
   const podeFinanceiro = pode("financeiro.ver");
+  const orgId = (contexto as any)?.organization_id as string | null | undefined;
   return useQuery({
-    queryKey: ["produtos", apenasAtivos, podeFinanceiro],
-    enabled: !carregandoAcesso,
+    queryKey: ["produtos", apenasAtivos, podeFinanceiro, orgId],
+    enabled: !carregandoAcesso && !!orgId,
     queryFn: async () => {
       const campos = podeFinanceiro
         ? "id, nome, sku, codigo_barras, categoria, quantidade, estoque_minimo, preco_custo, preco_venda, observacao, ativo, created_at"
@@ -119,8 +120,10 @@ export function useProdutos(apenasAtivos = false) {
       let q = (supabase as any)
         .from(podeFinanceiro ? "produtos" : "produtos_operacional")
         .select(campos)
+        .eq("organization_id", orgId)
         .order("nome");
       if (apenasAtivos) q = q.eq("ativo", true);
+
       const { data, error } = await q;
       if (error) throw error;
       return ((data ?? []) as any[]).map((p) => ({
