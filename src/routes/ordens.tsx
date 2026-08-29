@@ -1114,13 +1114,8 @@ function ServicosPage() {
     return lista.map((item) => [item.id, { itens: [item], date: item.date ?? null }] as const);
   }, [lista]);
 
-  const etapasDiagnostico = {
-    respostaBruta: resultadoLancamentos?.totalBruto ?? 0,
-    aposCompletarOS: lancamentos.length,
-    aposPeriodoPagamento: dados.length,
-    aposBuscaStatus: lista.length,
-    tabela: grupos.length,
-  };
+
+
 
   const labelPeriodo = range
     ? range.start.getTime() === startOfDay(range.end).getTime()
