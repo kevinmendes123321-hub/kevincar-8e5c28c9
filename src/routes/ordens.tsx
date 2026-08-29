@@ -1042,10 +1042,16 @@ function ServicosPage() {
 
     const todos = doBanco
       .sort((a, b) => {
-        const porCriacao = new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime();
-        if (porCriacao !== 0) return porCriacao;
-        return (b.numero ?? 0) - (a.numero ?? 0);
+        // Ordem estrita: OS mais recentes primeiro (número decrescente),
+        // com created_at como desempate. Nunca pela data operacional.
+        const na = a.numero ?? -Infinity;
+        const nb = b.numero ?? -Infinity;
+        if (na !== nb) return nb - na;
+        const ta = new Date(a.criadoEm).getTime() || 0;
+        const tb = new Date(b.criadoEm).getTime() || 0;
+        return tb - ta;
       })
+
       .filter((i) => {
         if (filtro === "pagos") return SITUACOES_QUITADAS.includes(i.situacao_pagamento);
         if (filtro === "pendentes") return !SITUACOES_QUITADAS.includes(i.situacao_pagamento);
