@@ -33,7 +33,7 @@ import { lerUtmSalvas } from "@/lib/utmify";
 
 type Forma = "pix" | "cartao";
 
-const PLANOS: Plano[] = ["basico", "profissional", "premium"];
+const PLANOS: Plano[] = ["premium"];
 
 export const Route = createFileRoute("/plano_/checkout")({
   head: () => ({
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/plano_/checkout")({
     const p = busca["plano"];
     const f = busca["forma"];
     return {
-      plano: (PLANOS as string[]).includes(String(p)) ? (p as Plano) : "profissional",
+      plano: (PLANOS as string[]).includes(String(p)) ? (p as Plano) : "premium",
       forma: f === "cartao" ? "cartao" : "pix",
     };
   },
