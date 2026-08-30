@@ -48,8 +48,8 @@ type InputModernProps = {
   id: string;
   label: string;
   icon: LucideIcon;
-  error?: string;
-  className?: string;
+  error?: string | undefined;
+  className?: string | undefined;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
