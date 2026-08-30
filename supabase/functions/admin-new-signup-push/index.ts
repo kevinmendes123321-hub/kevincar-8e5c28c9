@@ -35,10 +35,13 @@ Deno.serve(async (req: Request) => {
     const responsavel = String(body?.responsavel || "Novo cliente").slice(0, 120);
     const organizationId = String(body?.organizationId || "").slice(0, 80);
 
-    const restHeaders = {
+    const restHeaders: Record<string, string> = {
       apikey: serviceRole,
       Accept: "application/json",
     };
+    if (!serviceRole.startsWith("sb_secret_")) {
+      restHeaders.Authorization = `Bearer ${serviceRole}`;
+    }
 
     const [configResponse, subscriptionsResponse] = await Promise.all([
       fetch(`${supabaseUrl}/rest/v1/admin_push_settings?select=vapid_public,vapid_private,subject&id=eq.true&limit=1`, { headers: restHeaders }),
