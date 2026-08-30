@@ -20,6 +20,7 @@ export default defineConfig({
           // Não cacheamos HTML: a página sempre vem do servidor, evitando que
           // telas/versões antigas apareçam sobrepostas às atuais.
           globPatterns: ["**/*.{js,css,ico,png,svg,woff2}"],
+          importScripts: ["/push-sw.js"],
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
