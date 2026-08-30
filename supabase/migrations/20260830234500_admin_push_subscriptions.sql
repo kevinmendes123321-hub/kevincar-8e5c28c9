@@ -11,6 +11,7 @@ create table if not exists public.admin_push_subscriptions (
 alter table public.admin_push_subscriptions enable row level security;
 
 revoke all on table public.admin_push_subscriptions from anon, authenticated;
+grant select, insert, update, delete on table public.admin_push_subscriptions to service_role;
 
 create index if not exists admin_push_subscriptions_user_id_idx
   on public.admin_push_subscriptions(user_id);
