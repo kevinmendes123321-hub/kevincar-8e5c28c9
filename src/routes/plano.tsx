@@ -167,9 +167,11 @@ function PlanoPage() {
         });
       } catch (err: any) {
         if (err.message?.includes("Dados obrigatórios faltando") || err.message?.includes("Dados de cobrança incompletos")) {
+          // No Pix pedimos apenas o básico (nome, CPF/CNPJ, e-mail, telefone).
+          setDadosApenasBasico(true);
           setEtapaCheckout("dados-basicos");
           const camposFaltantes = err.message.split(":")[1] || "";
-          toast.info(`Complete os dados da oficina antes de prosseguir: ${camposFaltantes}`);
+          toast.info(`Complete os dados de cobrança antes de prosseguir: ${camposFaltantes}`);
         } else {
           toast.error(err.message || "Erro ao gerar PIX");
         }
@@ -181,6 +183,7 @@ function PlanoPage() {
       try {
         // Buscamos dados atualizados do servidor para garantir validação real
         const r = await fetchObterDados({});
+        setDadosCobrancaIniciais(r.dados);
         const erros = validarCobranca(r.dados);
         const completo = Object.keys(erros).length === 0;
         
@@ -193,6 +196,7 @@ function PlanoPage() {
             value: valorPlano(planoEmCheckout),
           });
         } else {
+          setDadosApenasBasico(false);
           setEtapaCheckout("dados-basicos");
           const labels = {
             responsavel: "Nome completo",
@@ -210,12 +214,15 @@ function PlanoPage() {
             .map(k => labels[k as keyof typeof labels] || k)
             .join(", ");
           
-          toast.info(`Complete seu cadastro antes de assinar. Faltando: ${faltantes}`);
+          toast.info(`Complete os dados de cobrança antes de assinar. Faltando: ${faltantes}`);
         }
       } catch (err) {
         console.error("Erro ao validar dados", err);
+        setDadosApenasBasico(false);
         setEtapaCheckout("dados-basicos");
       }
+    }
+
     }
   }
 
