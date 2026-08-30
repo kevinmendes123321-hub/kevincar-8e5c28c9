@@ -15,10 +15,13 @@ import {
 export const PRECO_MENSAL: Record<Plano, number> = {
   basico: 39.9,
   profissional: 69.9,
-  premium: 99.9,
+  premium: 39.9,
 };
 
 export const PLANOS_VALIDOS: Plano[] = ["basico", "profissional", "premium"];
+
+/** Único plano disponível para novas contratações. Os demais são legados. */
+export const PLANOS_COMERCIAIS: Plano[] = ["premium"];
 
 export function planoValido(valor: unknown): valor is Plano {
   return typeof valor === "string" && (PLANOS_VALIDOS as string[]).includes(valor);
@@ -41,7 +44,7 @@ export function valorDoPlano(plano: unknown, periodo: unknown = "mensal"): numbe
 const NOMES: Record<Plano, string> = {
   basico: "Básico",
   profissional: "Profissional",
-  premium: "Premium",
+  premium: "Gestor Pro",
 };
 
 export function nomeDoPlano(plano: Plano) {
