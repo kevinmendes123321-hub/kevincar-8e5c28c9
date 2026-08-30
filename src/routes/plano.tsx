@@ -129,6 +129,7 @@ function PlanoPage() {
     setCheckoutAtivo(true);
     setCartaoAprovado(null);
     setPixData(null);
+    setDadosApenasBasico(false);
 
     // Plano escolhido e checkout aberto.
     void rastrearMeta("InitiateCheckout", {
@@ -136,26 +137,18 @@ function PlanoPage() {
       periodo,
       value: valorPlano(plano),
     });
-    
-    
-    // Pré-carrega dados para simplificar fluxo
+
+    // Pré-carrega o que já existe. A escolha do método vem primeiro: os dados
+    // de cobrança só são pedidos depois, e apenas se faltar algo.
     try {
       const r = await fetchObterDados({});
       setDadosCobrancaIniciais(r.dados);
-      
-      // Validação completa incluindo endereço
-      const erros = validarCobranca(r.dados);
-      const completo = Object.keys(erros).length === 0;
-      setCobrancaOk(completo);
-      
-      // Se faltarem dados essenciais, força o preenchimento antes
-      if (!completo) {
-        setEtapaCheckout("dados-basicos");
-      }
+      setCobrancaOk(Object.keys(validarCobranca(r.dados)).length === 0);
     } catch (e) {
       console.error("Erro ao pré-carregar dados", e);
     }
   }
+
 
   async function escolherMetodo(metodo: "cartao" | "pix") {
     if (!planoEmCheckout) return;
