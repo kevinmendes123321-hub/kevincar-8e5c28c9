@@ -30,7 +30,7 @@ import {
 import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { lerUtmSalvas } from "@/lib/utmify";
 import { rastrearMeta } from "@/lib/meta-eventos";
-import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
+import { prepararPagamentoPix, confirmarPagamentoCartao, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
 import { formatarDocumento, validarCobranca, type DadosCobranca as DadosCobrancaType } from "@/lib/cobranca";
 import { mascararTelefone } from "@/lib/telefone";
 import { useServerFn } from "@tanstack/react-start";
@@ -76,7 +76,7 @@ function PlanoPage() {
   const [periodo, setPeriodo] = useState<Periodo>("mensal");
   const [carregando, setCarregando] = useState<Plano | null>(null);
   const [planoEmCheckout, setPlanoEmCheckout] = useState<Plano | null>(null);
-  const [cobrancaOk, setCobrancaOk] = useState(false);
+  const [, setCobrancaOk] = useState(false);
   const [etapaCheckout, setEtapaCheckout] = useState<"metodo" | "pix" | "cartao" | "dados-basicos">("metodo");
   // Quando o Pix pede os dados, só o básico é obrigatório (sem endereço).
   const [dadosApenasBasico, setDadosApenasBasico] = useState(false);
@@ -98,7 +98,6 @@ function PlanoPage() {
 
   const fetchPix = useServerFn(prepararPagamentoPix);
   const fetchCartao = useServerFn(confirmarPagamentoCartao);
-  const fetchCheckout = useServerFn(criarCheckoutAssinatura);
   const fetchObterDados = useServerFn(obterDadosCobranca);
 
   const carregarResumoCobranca = useCallback(async () => {
