@@ -122,7 +122,7 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
     }
     setSalvando(true);
     try {
-      const r = await salvar({ data: { dados: form } });
+      const r = await salvar({ data: { dados: form, apenasBasico } });
       if (!r.ok) {
         setErros(r.erros ?? {});
         toast.error(r.mensagem || "Não foi possível salvar.");
