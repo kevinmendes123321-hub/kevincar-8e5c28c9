@@ -26,7 +26,7 @@ export const registroSchema = z.object({
   email: z.string().trim().email("E-mail inválido").max(255),
   senha: senhaForteSchema,
   empresa: z.string().trim().min(2, "Informe o nome da empresa"),
-  documento_tipo: z.enum(["cpf", "cnpj"]),
+  documento_tipo: z.enum(["cpf", "cnpj"]).nullish(),
   cnpj: z.string().trim().max(30).nullish(),
   cpf: z.string().trim().max(20).nullish(),
   telefone: z
@@ -41,14 +41,16 @@ export const registroSchema = z.object({
     .refine((v) => !v || v.length === 10 || v.length === 11, "Informe um telefone válido com DDD."),
   segmento: z.string().trim().min(1, "Selecione o segmento"),
   segmento_outro: z.string().trim().max(80).nullish(),
-  cep: z.string().trim().length(8, "CEP inválido"),
-  endereco: z.string().trim().min(3, "Endereço inválido"),
-  endereco_numero: z.string().trim().min(1, "Número inválido"),
+  // Dados de cobrança: opcionais no cadastro, pedidos só na assinatura.
+  cep: z.string().trim().max(9).nullish(),
+  endereco: z.string().trim().max(120).nullish(),
+  endereco_numero: z.string().trim().max(20).nullish(),
   endereco_complemento: z.string().trim().max(50).nullish(),
-  bairro: z.string().trim().min(2, "Bairro inválido"),
-  cidade: z.string().trim().min(2, "Cidade inválida"),
-  uf: z.string().trim().length(2, "UF inválida"),
+  bairro: z.string().trim().max(80).nullish(),
+  cidade: z.string().trim().max(80).nullish(),
+  uf: z.string().trim().max(2).nullish(),
   utm: z.record(z.string(), z.string().max(200)).nullish(),
+
 }).refine((data) => {
   if (data.documento_tipo === "cnpj") {
     const d = somenteDigitos(data.cnpj);
