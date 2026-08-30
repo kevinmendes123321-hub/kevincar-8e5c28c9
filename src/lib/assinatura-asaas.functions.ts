@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PLANOS_VALIDOS, valorDoPlano } from "@/lib/precos.server";
+import { PLANOS_COMERCIAIS, valorDoPlano } from "@/lib/precos.server";
 import {
   COBRANCA_VAZIA,
   digitos,
@@ -38,7 +38,7 @@ function parsePlano(entrada: unknown): {
 } {
   const e = entrada as { plano?: unknown; forma?: unknown; periodo?: unknown; utm?: unknown } | null;
   const plano = e?.plano;
-  if (typeof plano !== "string" || !(PLANOS_VALIDOS as string[]).includes(plano)) {
+  if (typeof plano !== "string" || !(PLANOS_COMERCIAIS as string[]).includes(plano)) {
     throw new Error("Plano inválido.");
   }
   const forma = typeof e?.forma === "string" && (FORMAS as string[]).includes(e.forma)
@@ -549,7 +549,7 @@ function parseCheckoutCartao(entrada: unknown): {
     cartao?: Record<string, unknown>;
   } | null;
   const plano = e?.plano;
-  if (typeof plano !== "string" || !(PLANOS_VALIDOS as string[]).includes(plano)) {
+  if (typeof plano !== "string" || !(PLANOS_COMERCIAIS as string[]).includes(plano)) {
     throw new Error("Plano inválido.");
   }
   const c = e?.cartao;
