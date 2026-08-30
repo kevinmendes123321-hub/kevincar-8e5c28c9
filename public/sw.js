@@ -1,28 +1,62 @@
-// Worker de limpeza temporário. Remove o cache antigo que podia misturar
-// versões do app e depois desregistra a si próprio. A instalação do app
-// continua funcionando pelo manifest, sem cache offline.
-// Aceita o prefixo antigo (kevincar-) e o novo (gestorpro-) para limpar
-// qualquer cache órfão deixado por versões anteriores do app.
-function isAppCache(name) {
-  return name.startsWith("kevincar-") || name.startsWith("gestorpro-");
-}
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
 
-self.addEventListener("activate", (event) =>
+self.addEventListener("push", (event) => {
+  let data = {};
+
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    try {
+      data = { body: event.data ? event.data.text() : "" };
+    } catch {
+      data = {};
+    }
+  }
+
+  const title = data.title || "Gestor Pro";
+  const options = {
+    body: data.body || "Você tem uma nova notificação.",
+    icon: data.icon || "/icon-192.png",
+    badge: data.badge || "/favicon.png",
+    tag: data.tag || `gestorpro-${Date.now()}`,
+    data: {
+      url: data.url || "/assinantes",
+    },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const targetUrl = new URL(
+    event.notification.data?.url || "/assinantes",
+    self.location.origin,
+  ).href;
+
   event.waitUntil(
-    (async () => {
-      try {
-        const cacheNames = await caches.keys();
-        await Promise.allSettled(
-          cacheNames.filter(isAppCache).map((name) => caches.delete(name)),
-        );
-        await self.clients.claim();
-        const windowClients = await self.clients.matchAll({ type: "window" });
-        await Promise.allSettled(windowClients.map((client) => client.navigate(client.url)));
-      } finally {
-        await self.registration.unregister();
-      }
-    })(),
-  ),
-);
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(async (clients) => {
+        for (const client of clients) {
+          if ("navigate" in client) {
+            await client.navigate(targetUrl);
+          }
+          if ("focus" in client) {
+            return client.focus();
+          }
+        }
+
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+      }),
+  );
+});
