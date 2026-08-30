@@ -18,6 +18,22 @@ async function exigirSuperAdmin(ctx: Ctx) {
   if (error || !data) throw new Error("Acesso restrito ao administrador geral.");
 }
 
+export const obterChavePublicaPushAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const ctx = context as unknown as Ctx;
+    await exigirSuperAdmin(ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+    const { data, error } = await admin
+      .from("admin_push_settings")
+      .select("vapid_public")
+      .eq("id", true)
+      .maybeSingle();
+    if (error || !data?.vapid_public) throw new Error("As notificações ainda não foram configuradas.");
+    return { publicKey: data.vapid_public as string };
+  });
+
 export const registrarPushAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => subscriptionSchema.parse(input))
@@ -25,8 +41,9 @@ export const registrarPushAdmin = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     await exigirSuperAdmin(ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
 
-    const { error } = await supabaseAdmin.from("admin_push_subscriptions").upsert(
+    const { error } = await admin.from("admin_push_subscriptions").upsert(
       {
         user_id: ctx.userId,
         endpoint: data.endpoint,
@@ -47,7 +64,8 @@ export const removerPushAdmin = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     await exigirSuperAdmin(ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin
+    const admin = supabaseAdmin as any;
+    await admin
       .from("admin_push_subscriptions")
       .delete()
       .eq("user_id", ctx.userId)
