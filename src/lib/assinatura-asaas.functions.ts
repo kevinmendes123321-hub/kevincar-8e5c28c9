@@ -458,7 +458,18 @@ export const salvarDadosCobranca = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { org, supabaseAdmin } = await organizacaoDoDono(context as unknown as Ctx);
 
-    const invalidos = validarCobranca(data) as ErrosCobranca;
+    // Modo básico (Pix / conclusão de cadastro): só valida titular, documento,
+    // e-mail e telefone. O endereço continua obrigatório no cartão.
+    const todos = validarCobranca(data) as ErrosCobranca;
+    const basicos: (keyof DadosCobranca)[] = ["responsavel", "documento", "email", "telefone"];
+    const invalidos = (
+      data.apenasBasico
+        ? Object.fromEntries(
+            Object.entries(todos).filter(([k]) => basicos.includes(k as keyof DadosCobranca)),
+          )
+        : todos
+    ) as ErrosCobranca;
+
     if (Object.keys(invalidos).length) {
       return {
         ok: false as const,
@@ -469,24 +480,33 @@ export const salvarDadosCobranca = createServerFn({ method: "POST" })
 
     const doc = data.documento;
     const ehCnpj = doc.length === 14;
+    const atualizacao: Record<string, unknown> = {
+      responsavel: data.responsavel,
+      email: data.email,
+      telefone: data.telefone,
+      documento_tipo: ehCnpj ? "cnpj" : "cpf",
+      // cnpj_digitos / cpf_digitos sao colunas geradas: gravamos os campos base.
+      cnpj: ehCnpj ? doc : null,
+      cpf: ehCnpj ? null : doc,
+    };
+
+    // No modo básico só gravamos endereço se o usuário tiver informado algo,
+    // para nunca apagar o endereço já cadastrado de contas antigas.
+    const gravarEndereco = !data.apenasBasico || Boolean(data.cep || data.endereco);
+    if (gravarEndereco) {
+      atualizacao["cep"] = data.cep;
+      atualizacao["endereco"] = data.endereco;
+      atualizacao["endereco_numero"] = data.endereco_numero;
+      atualizacao["endereco_complemento"] = data.endereco_complemento || null;
+      atualizacao["bairro"] = data.bairro;
+      atualizacao["cidade"] = data.cidade;
+      atualizacao["uf"] = data.uf;
+    }
+
     const { error } = await supabaseAdmin
       .from("organizations")
-      .update({
-        responsavel: data.responsavel,
-        email: data.email,
-        telefone: data.telefone,
-        documento_tipo: ehCnpj ? "cnpj" : "cpf",
-        // cnpj_digitos / cpf_digitos sao colunas geradas: gravamos os campos base.
-        cnpj: ehCnpj ? doc : null,
-        cpf: ehCnpj ? null : doc,
-        cep: data.cep,
-        endereco: data.endereco,
-        endereco_numero: data.endereco_numero,
-        endereco_complemento: data.endereco_complemento || null,
-        bairro: data.bairro,
-        cidade: data.cidade,
-        uf: data.uf,
-      })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .update(atualizacao as any)
       .eq("id", org.id);
     if (error) {
       console.error("[cobranca] falha ao atualizar organizations", {
@@ -496,6 +516,7 @@ export const salvarDadosCobranca = createServerFn({ method: "POST" })
         details: (error as any).details,
         hint: (error as any).hint,
       });
+
       const t = traduzirErroBanco(error as any);
       return { ok: false as const, mensagem: t.mensagem, erros: t.erros };
     }
