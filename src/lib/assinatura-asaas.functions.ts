@@ -365,8 +365,9 @@ export const consultarStatusPagamento = createServerFn({ method: "POST" })
 
 /** Apenas normaliza a entrada. A validação acontece no handler para
  *  conseguirmos devolver erro por campo em vez de uma exceção genérica. */
-function parseCobranca(entrada: unknown): DadosCobranca {
-  const e = (entrada as { dados?: Record<string, unknown> } | null)?.dados ?? {};
+function parseCobranca(entrada: unknown): DadosCobranca & { apenasBasico: boolean } {
+  const raiz = (entrada as { dados?: Record<string, unknown>; apenasBasico?: unknown } | null) ?? {};
+  const e = raiz.dados ?? {};
   const texto = (k: keyof DadosCobranca, max = 120) =>
     String((e as Record<string, unknown>)[k] ?? "").trim().slice(0, max);
   return {
@@ -382,8 +383,10 @@ function parseCobranca(entrada: unknown): DadosCobranca {
     bairro: texto("bairro", 60),
     cidade: texto("cidade", 60),
     uf: texto("uf", 2).toUpperCase(),
+    apenasBasico: raiz.apenasBasico === true,
   };
 }
+
 
 type ErrosCobranca = Partial<Record<keyof DadosCobranca, string>>;
 
