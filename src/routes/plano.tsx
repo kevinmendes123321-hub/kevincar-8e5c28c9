@@ -82,6 +82,12 @@ function PlanoPage() {
   const [dadosApenasBasico, setDadosApenasBasico] = useState(false);
   const [dadosCobrancaIniciais, setDadosCobrancaIniciais] = useState<any>(null);
 
+  // Seção fixa "Dados de cobrança" (resumo + edição), acima do seletor de período.
+  const [resumoCobranca, setResumoCobranca] = useState<DadosCobrancaType | null>(null);
+  const [resumoCarregando, setResumoCarregando] = useState(true);
+  const [dadosDialogAberto, setDadosDialogAberto] = useState(false);
+
+
 
   const [checkoutAtivo, setCheckoutAtivo] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
