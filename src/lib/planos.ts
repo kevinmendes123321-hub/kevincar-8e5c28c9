@@ -5,7 +5,7 @@ export const ORDEM_PLANOS: Plano[] = ["basico", "profissional", "premium"];
 export const PLANO_LABEL: Record<Plano, string> = {
   basico: "Básico",
   profissional: "Profissional",
-  premium: "Premium",
+  premium: "Gestor Pro",
 };
 
 export type Recurso =
