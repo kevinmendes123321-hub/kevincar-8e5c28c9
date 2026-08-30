@@ -215,7 +215,7 @@ function Header({ aoEntrar }: { aoEntrar?: () => void }) {
                 <Button 
                   asChild 
                   size="lg" 
-                  className="h-14 w-full rounded-2xl bg-primary text-base font-black text-black shadow-lg shadow-primary/20 active:scale-[0.98]"
+                  className="h-14 w-full rounded-2xl bg-primary text-base font-black text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98]"
                 >
                   <Link to="/criar-conta" onClick={() => setAberto(false)}>
                     <Gift className="mr-2 h-5 w-5" />
