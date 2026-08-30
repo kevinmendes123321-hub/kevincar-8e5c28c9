@@ -122,14 +122,15 @@ export const registrarOficina = createServerFn({ method: "POST" })
         tipo_negocio: data.segmento,
         tipo_negocio_outro: data.segmento_outro ?? null,
         cep: cepLimpo,
-        endereco: data.endereco,
-        endereco_numero: data.endereco_numero,
-        endereco_complemento: data.endereco_complemento ?? null,
-        bairro: data.bairro,
-        cidade: data.cidade,
+        endereco: data.endereco?.trim() || null,
+        endereco_numero: data.endereco_numero?.trim() || null,
+        endereco_complemento: data.endereco_complemento?.trim() || null,
+        bairro: data.bairro?.trim() || null,
+        cidade: data.cidade?.trim() || null,
         uf: ufLimpa,
         utm_tracking: utmLimpo,
       };
+
 
       const inserirOrg = async (payload: Record<string, unknown>) =>
         supabaseAdmin
