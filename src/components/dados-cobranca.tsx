@@ -41,7 +41,10 @@ import {
 
 type Props = {
   onStatus?: (completo: boolean) => void;
+  onSaved?: (dados: DadosCobrancaType) => void;
   apenasBasico?: boolean;
+  editarTodos?: boolean;
+  destacarFaltantes?: boolean;
 };
 
 type InputModernProps = {
@@ -90,7 +93,13 @@ const InputModern = memo(({
 
 InputModern.displayName = "InputModern";
 
-export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) => {
+export const DadosCobranca = memo(({
+  onStatus,
+  onSaved,
+  apenasBasico = false,
+  editarTodos = false,
+  destacarFaltantes = false,
+}: Props) => {
   const carregar = useServerFn(obterDadosCobranca);
   const salvar = useServerFn(salvarDadosCobranca);
 
@@ -117,18 +126,27 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
         if (!snapshotFeito.current) {
           snapshotFeito.current = true;
           const d = r.dados;
-          setFaltando({
-            responsavel: !d.responsavel,
-            documento: !d.documento,
-            email: !d.email,
-            telefone: !d.telefone,
-            cep: !d.cep,
-            endereco: !d.endereco,
-            endereco_numero: !d.endereco_numero,
-            bairro: !d.bairro,
-            cidade: !d.cidade,
-            uf: !d.uf,
-          });
+          const campos = {
+            responsavel: editarTodos || !d.responsavel,
+            documento: editarTodos || !d.documento,
+            email: editarTodos || !d.email,
+            telefone: editarTodos || !d.telefone,
+            cep: editarTodos || !d.cep,
+            endereco: editarTodos || !d.endereco,
+            endereco_numero: editarTodos || !d.endereco_numero,
+            bairro: editarTodos || !d.bairro,
+            cidade: editarTodos || !d.cidade,
+            uf: editarTodos || !d.uf,
+          };
+          setFaltando(campos);
+          if (destacarFaltantes) {
+            const problemas = validarCobranca(d);
+            setErros(
+              Object.fromEntries(
+                Object.entries(problemas).filter(([campo]) => campos[campo as keyof typeof campos]),
+              ),
+            );
+          }
         }
         onStatus?.(cobrancaCompleta(r.dados));
       } catch {
@@ -199,6 +217,7 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
       }
       toast.success("Dados de cobrança salvos.");
       onStatus?.(true);
+      onSaved?.(form);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível salvar.");
     } finally {
@@ -239,9 +258,11 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
             <div>
               <CardTitle className="text-lg font-bold">Dados de cobrança</CardTitle>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-                {apenasBasico
-                  ? "Confirme os dados do titular para emitir a cobrança."
-                  : "Complete apenas o que falta para liberar o pagamento com cartão."}
+                {editarTodos
+                  ? "Revise e atualize os dados usados para emitir suas cobranças."
+                  : apenasBasico
+                    ? "Confirme os dados do titular para emitir a cobrança."
+                    : "Complete apenas o que falta para liberar o pagamento."}
               </p>
             </div>
 
