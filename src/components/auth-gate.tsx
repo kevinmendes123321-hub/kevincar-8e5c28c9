@@ -131,7 +131,7 @@ function AssinaturaGate({ children }: { children: ReactNode }) {
     <>
       {emTeste && (
         <div className="fixed inset-x-0 top-0 z-50 bg-primary px-3 py-1.5 text-center text-xs font-semibold text-primary-foreground">
-          Teste Premium —{" "}
+          Teste Gestor Pro completo —{" "}
           {contexto.dias_teste! <= 0
             ? "último dia"
             : `${contexto.dias_teste} ${contexto.dias_teste === 1 ? "dia restante" : "dias restantes"}`}
