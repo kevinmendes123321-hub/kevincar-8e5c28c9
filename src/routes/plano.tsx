@@ -42,7 +42,7 @@ export const Route = createFileRoute("/plano")({
       {
         name: "description",
         content:
-          "Veja a situação da sua assinatura e escolha o plano Básico, Profissional ou Premium do Gestor Pro.",
+          "Veja a situação da sua assinatura e contrate o plano completo Gestor Pro.",
       },
       { property: "og:title", content: "Meu plano | Gestor Pro" },
       {
@@ -522,10 +522,10 @@ function PlanoPage() {
         })}
       </div>
 
-      <div className="grid items-stretch gap-6 md:grid-cols-3">
+      <div className="mx-auto grid max-w-lg items-stretch gap-6">
         {PLANOS_VENDA.map((p) => {
           const atual = status === "ativa" && planoEfetivo === p.id;
-          const Icon = p.id === "basico" ? BarChart3 : p.id === "profissional" ? Briefcase : Crown;
+          const Icon = Crown;
 
           return (
             <Card
@@ -536,7 +536,7 @@ function PlanoPage() {
             >
               {p.destaque && (
                 <div className="absolute right-0 top-0 bg-primary px-3 py-1 text-[10px] font-bold text-primary-foreground uppercase tracking-wider rounded-bl-lg">
-                  MAIS ESCOLHIDO
+                  PLANO COMPLETO
                 </div>
               )}
 
@@ -567,7 +567,7 @@ function PlanoPage() {
                 )}
 
                 <div className="mt-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                  Até {p.usuarios} {p.usuarios === 1 ? "usuário" : "usuários"} com login · OS ILIMITADAS
+                  1 usuário com login incluído · OS ILIMITADAS
                 </div>
 
                 {atual && (
