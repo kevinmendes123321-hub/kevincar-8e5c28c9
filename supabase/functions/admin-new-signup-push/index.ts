@@ -26,8 +26,7 @@ Deno.serve(async (req: Request) => {
       throw new Error("Supabase service credentials are unavailable.");
     }
 
-    const authHeader = req.headers.get("Authorization") || "";
-    if (authHeader !== `Bearer ${serviceRole}`) {
+    if (req.headers.get("x-admin-push-secret") !== serviceRole) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
     }
 
@@ -38,7 +37,6 @@ Deno.serve(async (req: Request) => {
 
     const restHeaders = {
       apikey: serviceRole,
-      Authorization: `Bearer ${serviceRole}`,
       Accept: "application/json",
     };
 
