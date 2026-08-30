@@ -318,7 +318,7 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
             </div>
             <ul className="mt-9 grid grid-cols-2 gap-y-5 border-t border-primary/10 pt-6 text-xs text-muted-foreground sm:text-sm lg:grid-cols-4 lg:gap-0">
               {[
-                { t: `${TESTE_DIAS} dias com o Premium completo`, icone: ShieldCheck },
+                { t: `${TESTE_DIAS} dias com todos os recursos`, icone: ShieldCheck },
                 { t: "Sem cartão de crédito", icone: CreditCard },
                 { t: "Funciona no celular", icone: Smartphone },
                 { t: "Cancelamento quando quiser", icone: RefreshCw },
@@ -366,7 +366,7 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
       <Secao id="recursos">
         <h2 className="text-3xl font-bold tracking-tight">Tudo o que já está pronto para usar</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Recursos disponíveis hoje no {MARCA.nome}, conforme o plano contratado.
+          Todos os recursos abaixo estão incluídos no plano Gestor Pro.
         </p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RECURSOS_VITRINE.map((r) => (
@@ -422,13 +422,13 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
 
       {/* PLANOS */}
       <Secao id="planos" className="bg-muted/40">
-        <h2 className="text-3xl font-bold tracking-tight">Planos</h2>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Comece com {TESTE_DIAS} dias grátis no Premium e escolha depois o plano ideal.
+        <h2 className="text-center text-3xl font-bold tracking-tight">Um plano completo para o seu negócio</h2>
+        <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">
+          Todas as ferramentas do Gestor Pro por um preço simples e sem complicação.
         </p>
-        <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-3">
+        <div className="mx-auto mt-8 grid max-w-lg items-stretch gap-6">
           {PLANOS_VENDA.map((p) => {
-            const Icon = p.id === "basico" ? BarChart3 : p.id === "profissional" ? Briefcase : Crown;
+            const Icon = Crown;
 
             return (
               <Card
@@ -440,7 +440,7 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
               >
                 {p.destaque && (
                   <div className="absolute right-0 top-0 bg-primary px-3 py-1 text-[10px] font-bold text-white uppercase tracking-wider rounded-bl-lg">
-                    MAIS ESCOLHIDO
+                    PLANO COMPLETO
                   </div>
                 )}
 
@@ -461,7 +461,7 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
                   </div>
 
                   <div className="mt-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                    Até {p.usuarios} usuários com login · OS ILIMITADAS
+                    1 usuário com login incluído · OS ILIMITADAS
                   </div>
 
                   <ul className="mt-8 flex-1 space-y-3">
@@ -495,8 +495,9 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
                     )}
                     variant={p.destaque ? "default" : "outline"}
                   >
-                    <Link to="/criar-conta">{CTA_PRIMARIO}</Link>
+                    <Link to="/criar-conta">Testar grátis por 3 dias</Link>
                   </Button>
+                  <p className="mt-3 text-center text-xs text-muted-foreground">3 dias grátis • Sem cartão</p>
                 </CardContent>
               </Card>
             );
@@ -517,15 +518,15 @@ export function PaginaVendas({ aoEntrar }: { aoEntrar?: () => void }) {
           <ul className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-success" aria-hidden />
-              Acesso Premium liberado
+              Todos os recursos liberados
             </li>
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-success" aria-hidden />
-              Sem limitação dos recursos Premium
+              1 usuário com login incluído
             </li>
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-success" aria-hidden />
-              Depois você escolhe o plano
+              Sem cartão para começar
             </li>
           </ul>
           <div className="mt-6">
