@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo } from "react";
+import { useEffect, useState, useCallback, useRef, memo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { 
   Loader2, 
@@ -12,9 +12,9 @@ import {
   Square, 
   Building2, 
   Flag,
-  CreditCard,
   Lock
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,52 @@ type Props = {
   apenasBasico?: boolean;
 };
 
+type InputModernProps = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  error?: string | undefined;
+  className?: string | undefined;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
+  autoComplete?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email";
+  maxLength?: number;
+};
+
+/**
+ * Definido fora do componente pai de propósito: se ficasse dentro, o React
+ * recriaria o tipo a cada tecla, remontando o <input> e fechando o teclado no iOS.
+ */
+const InputModern = memo(({
+  id,
+  label,
+  icon: Icon,
+  error,
+  className,
+  ...props
+}: InputModernProps) => (
+  <div className={`space-y-1.5 ${className ?? ""}`}>
+    <Label htmlFor={id} className="text-xs font-medium text-muted-foreground ml-1">
+      {label}
+    </Label>
+    <div className="relative group">
+      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-success transition-colors">
+        <Icon className="h-4 w-4" />
+      </div>
+      <Input
+        id={id}
+        className={`safari-input-fix pl-9 bg-background/50 border-border/50 rounded-xl transition-all focus-visible:ring-success/20 focus-visible:border-success text-base ${error ? "border-destructive/50" : ""}`}
+        {...props}
+      />
+    </div>
+    {error && <p className="text-[10px] text-destructive ml-1">{error}</p>}
+  </div>
+));
+
+InputModern.displayName = "InputModern";
+
 export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) => {
   const carregar = useServerFn(obterDadosCobranca);
   const salvar = useServerFn(salvarDadosCobranca);
@@ -54,6 +100,13 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [erros, setErros] = useState<Partial<Record<keyof DadosCobrancaType, string>>>({});
 
+  /**
+   * Snapshot dos campos que faltavam no carregamento. Fica estável durante a
+   * digitação — sem isso, o input sumia da tela ao receber o primeiro caractere.
+   */
+  const [faltando, setFaltando] = useState<Partial<Record<keyof DadosCobrancaType, boolean>>>({});
+  const snapshotFeito = useRef(false);
+
   useEffect(() => {
     let vivo = true;
     void (async () => {
@@ -61,6 +114,22 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
         const r = await carregar({});
         if (!vivo) return;
         setForm(r.dados);
+        if (!snapshotFeito.current) {
+          snapshotFeito.current = true;
+          const d = r.dados;
+          setFaltando({
+            responsavel: !d.responsavel,
+            documento: !d.documento,
+            email: !d.email,
+            telefone: !d.telefone,
+            cep: !d.cep,
+            endereco: !d.endereco,
+            endereco_numero: !d.endereco_numero,
+            bairro: !d.bairro,
+            cidade: !d.cidade,
+            uf: !d.uf,
+          });
+        }
         onStatus?.(cobrancaCompleta(r.dados));
       } catch {
         // sem permissão (não é dono) — o card não é exibido nesse caso
@@ -148,34 +217,15 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
     );
   }
 
-  const InputModern = ({ 
-    id, 
-    label, 
-    icon: Icon, 
-    error, 
-    className,
-    ...props 
-  }: any) => (
-    <div className={`space-y-1.5 ${className}`}>
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground ml-1">
-        {label}
-      </Label>
-      <div className="relative group">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-success transition-colors">
-          <Icon className="h-4 w-4" />
-        </div>
-        <Input
-          id={id}
-          className={`safari-input-fix pl-9 bg-background/50 border-border/50 rounded-xl transition-all focus-visible:ring-success/20 focus-visible:border-success text-base ${error ? 'border-destructive/50' : ''}`}
-          {...props}
-        />
-      </div>
-      {error && <p className="text-[10px] text-destructive ml-1">{error}</p>}
-    </div>
-  );
-
-  const faltamDadosPessoais = !form.responsavel || !form.documento || !form.email || !form.telefone;
-  const faltamDadosEndereco = !form.cep || !form.endereco || !form.endereco_numero || !form.bairro || !form.cidade || !form.uf;
+  const faltamDadosPessoais =
+    !!faltando.responsavel || !!faltando.documento || !!faltando.email || !!faltando.telefone;
+  const faltamDadosEndereco =
+    !!faltando.cep ||
+    !!faltando.endereco ||
+    !!faltando.endereco_numero ||
+    !!faltando.bairro ||
+    !!faltando.cidade ||
+    !!faltando.uf;
   const exibirCamposFaltantes = !apenasBasico && (faltamDadosEndereco || buscandoCep);
 
   return (
@@ -210,68 +260,76 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
       <CardContent className="pt-6">
         <form className="space-y-6" onSubmit={(e) => void enviar(e)}>
           <div className="grid gap-4 sm:grid-cols-6">
-            {/* Dados Pessoais - Apenas se faltarem */}
+            {/* Dados Pessoais - Apenas se faltarem no carregamento */}
             {faltamDadosPessoais && (
               <>
-                {!form.responsavel && (
+                {faltando.responsavel && (
                   <InputModern
                     id="cob-responsavel"
                     label="Nome completo"
                     icon={User}
                     className="sm:col-span-3"
+                    autoComplete="name"
                     value={form.responsavel}
-                    onChange={(e: any) => setForm(f => ({ ...f, responsavel: e.target.value }))}
+                    onChange={(e) => setForm(f => ({ ...f, responsavel: e.target.value }))}
                     error={erros.responsavel}
                   />
                 )}
-                {!form.documento && (
+                {faltando.documento && (
                   <InputModern
                     id="cob-documento"
                     label="CPF ou CNPJ"
                     icon={FileText}
                     className="sm:col-span-3"
+                    inputMode="numeric"
                     value={formatarDocumento(form.documento)}
-                    onChange={(e: any) => setForm((f) => ({ ...f, documento: digitos(e.target.value) }))}
+                    onChange={(e) => setForm((f) => ({ ...f, documento: digitos(e.target.value) }))}
                     error={erros.documento}
                   />
                 )}
-                {!form.email && (
+                {faltando.email && (
                   <InputModern
                     id="cob-email"
                     label="E-mail"
                     icon={Mail}
                     className="sm:col-span-3"
+                    inputMode="email"
+                    autoComplete="email"
                     value={form.email}
-                    onChange={(e: any) => setForm(f => ({ ...f, email: e.target.value }))}
+                    onChange={(e) => setForm(f => ({ ...f, email: e.target.value }))}
                     error={erros.email}
                   />
                 )}
-                {!form.telefone && (
+                {faltando.telefone && (
                   <InputModern
                     id="cob-telefone"
                     label="Telefone com DDD"
                     icon={Phone}
                     className="sm:col-span-3"
+                    inputMode="tel"
+                    autoComplete="tel"
                     value={mascararTelefone(form.telefone)}
-                    onChange={(e: any) => setForm(f => ({ ...f, telefone: normalizarTelefoneEntrada(e.target.value) }))}
+                    onChange={(e) => setForm(f => ({ ...f, telefone: normalizarTelefoneEntrada(e.target.value) }))}
                     error={erros.telefone}
                   />
                 )}
               </>
             )}
 
-            {/* Endereço - CEP e Número sempre se faltarem. O resto só se faltar ou CEP falhar */}
-            {!apenasBasico && (faltamDadosEndereco || exibirCamposFaltantes) && (
+            {/* Endereço - somente quando faltava algo no carregamento */}
+            {!apenasBasico && faltamDadosEndereco && (
               <>
-                {(!form.cep || exibirCamposFaltantes) && (
+                {(faltando.cep || exibirCamposFaltantes) && (
                   <InputModern
                     id="cob-cep"
                     label="CEP"
                     icon={MapPin}
                     className="sm:col-span-3"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
                     value={formatarCep(form.cep)}
-                    onChange={(e: any) => setForm((f) => ({ ...f, cep: digitos(e.target.value) }))}
-                    onBlur={(e: any) => {
+                    onChange={(e) => setForm((f) => ({ ...f, cep: digitos(e.target.value) }))}
+                    onBlur={(e) => {
                       const v = digitos(e.target.value);
                       if (v.length === 8) void buscarCep(v);
                     }}
@@ -279,26 +337,28 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
                   />
                 )}
                 
-                {(!form.endereco_numero || exibirCamposFaltantes) && (
+                {(faltando.endereco_numero || exibirCamposFaltantes) && (
                   <InputModern
                     id="cob-numero"
                     label="Número"
                     icon={Hash}
                     className="sm:col-span-3"
+                    inputMode="numeric"
                     value={form.endereco_numero}
-                    onChange={(e: any) => setForm(f => ({ ...f, endereco_numero: e.target.value }))}
+                    onChange={(e) => setForm(f => ({ ...f, endereco_numero: e.target.value }))}
                     error={erros.endereco_numero}
                   />
                 )}
 
-                {(exibirCamposFaltantes || !form.endereco) && (
+                {(faltando.endereco || exibirCamposFaltantes) && (
                   <InputModern
                     id="cob-endereco"
                     label="Endereço"
                     icon={MapPin}
                     className="sm:col-span-6"
+                    autoComplete="address-line1"
                     value={form.endereco}
-                    onChange={(e: any) => setForm(f => ({ ...f, endereco: e.target.value }))}
+                    onChange={(e) => setForm(f => ({ ...f, endereco: e.target.value }))}
                     error={erros.endereco}
                   />
                 )}
@@ -309,10 +369,10 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
                   icon={Square}
                   className="sm:col-span-6"
                   value={form.endereco_complemento}
-                  onChange={(e: any) => setForm(f => ({ ...f, endereco_complemento: e.target.value }))}
+                  onChange={(e) => setForm(f => ({ ...f, endereco_complemento: e.target.value }))}
                 />
 
-                {(exibirCamposFaltantes || !form.bairro || !form.cidade || !form.uf) && (
+                {(faltando.bairro || faltando.cidade || faltando.uf || exibirCamposFaltantes) && (
                   <>
                     <InputModern
                       id="cob-bairro"
@@ -320,7 +380,7 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
                       icon={Building2}
                       className="sm:col-span-2"
                       value={form.bairro}
-                      onChange={(e: any) => setForm(f => ({ ...f, bairro: e.target.value }))}
+                      onChange={(e) => setForm(f => ({ ...f, bairro: e.target.value }))}
                       error={erros.bairro}
                     />
                     <InputModern
@@ -329,7 +389,7 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
                       icon={MapPin}
                       className="sm:col-span-3"
                       value={form.cidade}
-                      onChange={(e: any) => setForm(f => ({ ...f, cidade: e.target.value }))}
+                      onChange={(e) => setForm(f => ({ ...f, cidade: e.target.value }))}
                       error={erros.cidade}
                     />
                     <InputModern
@@ -337,8 +397,9 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
                       label="UF"
                       icon={Flag}
                       className="sm:col-span-1"
+                      maxLength={2}
                       value={form.uf}
-                      onChange={(e: any) => setForm(f => ({ ...f, uf: e.target.value.toUpperCase().slice(0, 2) }))}
+                      onChange={(e) => setForm(f => ({ ...f, uf: e.target.value.toUpperCase().slice(0, 2) }))}
                       error={erros.uf}
                     />
                   </>
