@@ -10,6 +10,7 @@ type PushConfigRow = {
   vapid_public: string;
   vapid_private: string;
   subject: string;
+  internal_secret: string | null;
 };
 
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -26,15 +27,6 @@ Deno.serve(async (req: Request) => {
       throw new Error("Supabase service credentials are unavailable.");
     }
 
-    if (req.headers.get("x-admin-push-secret") !== serviceRole) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const empresa = String(body?.empresa || "Nova empresa").slice(0, 120);
-    const responsavel = String(body?.responsavel || "Novo cliente").slice(0, 120);
-    const organizationId = String(body?.organizationId || "").slice(0, 80);
-
     const restHeaders: Record<string, string> = {
       apikey: serviceRole,
       Accept: "application/json",
@@ -43,18 +35,31 @@ Deno.serve(async (req: Request) => {
       restHeaders.Authorization = `Bearer ${serviceRole}`;
     }
 
-    const [configResponse, subscriptionsResponse] = await Promise.all([
-      fetch(`${supabaseUrl}/rest/v1/admin_push_settings?select=vapid_public,vapid_private,subject&id=eq.true&limit=1`, { headers: restHeaders }),
-      fetch(`${supabaseUrl}/rest/v1/admin_push_subscriptions?select=endpoint,p256dh,auth`, { headers: restHeaders }),
-    ]);
-
+    const configResponse = await fetch(
+      `${supabaseUrl}/rest/v1/admin_push_settings?select=vapid_public,vapid_private,subject,internal_secret&id=eq.true&limit=1`,
+      { headers: restHeaders },
+    );
     if (!configResponse.ok) throw new Error(`Push config failed: ${configResponse.status}`);
-    if (!subscriptionsResponse.ok) throw new Error(`Push subscriptions failed: ${subscriptionsResponse.status}`);
 
     const configs = (await configResponse.json()) as PushConfigRow[];
-    const subscriptions = (await subscriptionsResponse.json()) as PushSubscriptionRow[];
     const config = configs[0];
-    if (!config) throw new Error("Web Push is not configured.");
+    if (!config?.internal_secret) throw new Error("Web Push is not configured.");
+
+    if (req.headers.get("x-admin-push-secret") !== config.internal_secret) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+    }
+
+    const subscriptionsResponse = await fetch(
+      `${supabaseUrl}/rest/v1/admin_push_subscriptions?select=endpoint,p256dh,auth`,
+      { headers: restHeaders },
+    );
+    if (!subscriptionsResponse.ok) throw new Error(`Push subscriptions failed: ${subscriptionsResponse.status}`);
+
+    const subscriptions = (await subscriptionsResponse.json()) as PushSubscriptionRow[];
+    const body = await req.json().catch(() => ({}));
+    const empresa = String(body?.empresa || "Nova empresa").slice(0, 120);
+    const responsavel = String(body?.responsavel || "Novo cliente").slice(0, 120);
+    const organizationId = String(body?.organizationId || "").slice(0, 80);
 
     webpush.setVapidDetails(config.subject, config.vapid_public, config.vapid_private);
 
@@ -69,6 +74,7 @@ Deno.serve(async (req: Request) => {
 
     let sent = 0;
     let removed = 0;
+    let failed = 0;
 
     for (const item of subscriptions) {
       try {
@@ -86,11 +92,12 @@ Deno.serve(async (req: Request) => {
           if (deleteResponse.ok) removed += 1;
           continue;
         }
+        failed += 1;
         console.error("[admin-push] send failed", statusCode || error?.message || error);
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, sent, removed }), { status: 200, headers: jsonHeaders });
+    return new Response(JSON.stringify({ ok: true, sent, removed, failed }), { status: 200, headers: jsonHeaders });
   } catch (error) {
     console.error("[admin-push] fatal", error);
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Push failed" }), { status: 500, headers: jsonHeaders });
