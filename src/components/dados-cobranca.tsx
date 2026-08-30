@@ -187,11 +187,14 @@ export const DadosCobranca = memo(({ onStatus, apenasBasico = false }: Props) =>
               <Building2 className="h-5 w-5 text-success" />
             </div>
             <div>
-              <CardTitle className="text-lg font-bold">Dados obrigatórios</CardTitle>
+              <CardTitle className="text-lg font-bold">Dados de cobrança</CardTitle>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-                Complete as informações abaixo para liberar o pagamento com cartão.
+                {apenasBasico
+                  ? "Confirme os dados do titular para emitir a cobrança."
+                  : "Complete apenas o que falta para liberar o pagamento com cartão."}
               </p>
             </div>
+
           </div>
           
           <div className="hidden sm:flex items-start gap-2 rounded-xl bg-background/30 p-2.5 border border-border/20">
