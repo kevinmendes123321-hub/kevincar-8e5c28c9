@@ -667,10 +667,11 @@ function PlanoPage() {
                     </div>
                     <div className="flex-1 pt-0.5">
                       <DialogTitle className="text-xl font-black text-foreground">
-                        Dados da oficina
+                        Dados de cobrança
                       </DialogTitle>
                       <p className="text-sm text-muted-foreground font-medium mt-1">
-                        Complete os dados da sua oficina para gerar a assinatura com segurança.
+                        Só o que falta para emitir a cobrança. O que já está cadastrado é
+                        aproveitado automaticamente.
                       </p>
                     </div>
                   </div>
@@ -678,22 +679,27 @@ function PlanoPage() {
 
                 <div className="max-h-[70vh] overflow-y-auto custom-scrollbar px-6 sm:px-8 pb-8">
                   <DadosCobranca 
-                    key="checkout-dados-completos"
+                    key={dadosApenasBasico ? "checkout-dados-pix" : "checkout-dados-completos"}
+                    apenasBasico={dadosApenasBasico}
                     onStatus={(ok) => {
-                      if (ok && planoEmCheckout) {
-                        // Quando os dados são salvos com sucesso, abre AUTOMATICAMENTE o formulário do cartão
-                        fetchObterDados({}).then(r => {
-                          setDadosCobrancaIniciais(r.dados);
-                          const completo = Object.keys(validarCobranca(r.dados)).length === 0;
-                          setCobrancaOk(completo);
-                          if (completo) {
-                            setEtapaCheckout("cartao");
-                          }
-                        });
+                      if (!ok || !planoEmCheckout) return;
+                      // Dados salvos: segue direto para o método escolhido.
+                      if (dadosApenasBasico) {
+                        void escolherMetodo("pix");
+                        return;
                       }
+                      fetchObterDados({}).then((r) => {
+                        setDadosCobrancaIniciais(r.dados);
+                        const completo = Object.keys(validarCobranca(r.dados)).length === 0;
+                        setCobrancaOk(completo);
+                        if (completo) {
+                          setEtapaCheckout("cartao");
+                        }
+                      });
                     }} 
                   />
                 </div>
+
               </div>
             ) : (
               <div className="p-0">
