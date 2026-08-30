@@ -26,6 +26,7 @@ import { recoverAndReload } from "@/lib/pwa-recovery";
 import { TEMA_INLINE_SCRIPT } from "@/lib/tema";
 import { TemaToggle } from "@/components/tema-toggle";
 import { AdminCadastroNotificacoes } from "@/components/admin-cadastro-notificacoes";
+import { AdminAssinanteDeepLink } from "@/components/admin-assinante-deep-link";
 
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -204,6 +205,7 @@ function RootComponent() {
               </main>
             </div>
           </div>
+          <AdminAssinanteDeepLink />
         </SidebarProvider>
       </AuthGate>
       <UtmifyPixel />
