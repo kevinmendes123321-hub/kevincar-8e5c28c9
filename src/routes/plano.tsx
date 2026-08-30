@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, Briefcase, Check, CreditCard, Crown, Loader2, QrCode, ShieldCheck, Sparkles, X, CheckCircle2, ArrowRight, ChevronRight, Lock } from "lucide-react";
+import { AlertTriangle, BarChart3, Briefcase, Check, CreditCard, Crown, Loader2, QrCode, ShieldCheck, Sparkles, X, CheckCircle2, ArrowRight, ChevronRight, Lock, Receipt, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -31,7 +31,8 @@ import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { lerUtmSalvas } from "@/lib/utmify";
 import { rastrearMeta } from "@/lib/meta-eventos";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
-import { validarCobranca } from "@/lib/cobranca";
+import { formatarDocumento, validarCobranca, type DadosCobranca as DadosCobrancaType } from "@/lib/cobranca";
+import { mascararTelefone } from "@/lib/telefone";
 import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/plano")({
@@ -80,6 +81,12 @@ function PlanoPage() {
   // Quando o Pix pede os dados, só o básico é obrigatório (sem endereço).
   const [dadosApenasBasico, setDadosApenasBasico] = useState(false);
   const [dadosCobrancaIniciais, setDadosCobrancaIniciais] = useState<any>(null);
+
+  // Seção fixa "Dados de cobrança" (resumo + edição), acima do seletor de período.
+  const [resumoCobranca, setResumoCobranca] = useState<DadosCobrancaType | null>(null);
+  const [resumoCarregando, setResumoCarregando] = useState(true);
+  const [dadosDialogAberto, setDadosDialogAberto] = useState(false);
+
 
 
   const [checkoutAtivo, setCheckoutAtivo] = useState(false);
