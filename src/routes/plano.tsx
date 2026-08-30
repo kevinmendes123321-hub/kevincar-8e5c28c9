@@ -222,9 +222,8 @@ function PlanoPage() {
         setEtapaCheckout("dados-basicos");
       }
     }
-
-    }
   }
+
 
 
   async function handleCartaoSubmit(data: CartaoData, plano: Plano) {
