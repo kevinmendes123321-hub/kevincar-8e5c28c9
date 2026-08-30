@@ -86,8 +86,8 @@ function PlanoPage() {
   const [resumoCobranca, setResumoCobranca] = useState<DadosCobrancaType | null>(null);
   const [resumoCarregando, setResumoCarregando] = useState(true);
   const [dadosDialogAberto, setDadosDialogAberto] = useState(false);
-
-
+  const [editarDadosCompletos, setEditarDadosCompletos] = useState(false);
+  const [metodoPendente, setMetodoPendente] = useState<"pix" | "cartao" | null>(null);
 
   const [checkoutAtivo, setCheckoutAtivo] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
@@ -100,6 +100,21 @@ function PlanoPage() {
   const fetchCartao = useServerFn(confirmarPagamentoCartao);
   const fetchCheckout = useServerFn(criarCheckoutAssinatura);
   const fetchObterDados = useServerFn(obterDadosCobranca);
+
+  const carregarResumoCobranca = useCallback(async () => {
+    setResumoCarregando(true);
+    try {
+      const r = await fetchObterDados({});
+      setResumoCobranca(r.dados);
+      setDadosCobrancaIniciais(r.dados);
+      setCobrancaOk(Object.keys(validarCobranca(r.dados)).length === 0);
+    } catch (e) {
+      console.error("Erro ao carregar resumo dos dados de cobrança", e);
+      setResumoCobranca(null);
+    } finally {
+      setResumoCarregando(false);
+    }
+  }, [fetchObterDados]);
 
   const assinatura = (contexto as any)?.assinatura ?? null;
   const status: string | null = assinatura?.status ?? null;
@@ -119,6 +134,20 @@ function PlanoPage() {
     v ? new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR") : null;
   const ultimoPagamento = dataBr(assinatura?.ultimo_pagamento_em);
   const proximaCobranca = dataBr(assinatura?.proxima_cobranca);
+  const errosResumoCobranca = useMemo(
+    () => (resumoCobranca ? validarCobranca(resumoCobranca) : null),
+    [resumoCobranca],
+  );
+  const resumoCobrancaCompleto =
+    errosResumoCobranca !== null && Object.keys(errosResumoCobranca).length === 0;
+
+  useEffect(() => {
+    if (!podeContratar) {
+      setResumoCarregando(false);
+      return;
+    }
+    void carregarResumoCobranca();
+  }, [podeContratar, carregarResumoCobranca]);
 
   // ViewPlans: abertura da tela de planos, uma vez por sessão.
   useEffect(() => {
@@ -132,33 +161,38 @@ function PlanoPage() {
 
   async function iniciarCheckout(plano: Plano) {
     setPlanoEmCheckout(plano);
-    setEtapaCheckout("metodo");
-    setCheckoutAtivo(true);
     setCartaoAprovado(null);
     setPixData(null);
     setDadosApenasBasico(false);
+    setMetodoPendente(null);
+    setCarregando(plano);
 
-    // Plano escolhido e checkout aberto.
-    void rastrearMeta("InitiateCheckout", {
-      plano,
-      periodo,
-      value: valorPlano(plano),
-    });
-
-    // Pré-carrega o que já existe. A escolha do método vem primeiro: os dados
-    // de cobrança só são pedidos depois, e apenas se faltar algo.
     try {
       const r = await fetchObterDados({});
+      const completo = Object.keys(validarCobranca(r.dados)).length === 0;
       setDadosCobrancaIniciais(r.dados);
-      setCobrancaOk(Object.keys(validarCobranca(r.dados)).length === 0);
+      setResumoCobranca(r.dados);
+      setCobrancaOk(completo);
+      setEtapaCheckout(completo ? "metodo" : "dados-basicos");
+      setCheckoutAtivo(true);
+
+      void rastrearMeta("InitiateCheckout", {
+        plano,
+        periodo,
+        value: valorPlano(plano),
+      });
     } catch (e) {
       console.error("Erro ao pré-carregar dados", e);
+      setEtapaCheckout("metodo");
+      setCheckoutAtivo(true);
+    } finally {
+      setCarregando(null);
     }
   }
 
-
   async function escolherMetodo(metodo: "cartao" | "pix") {
     if (!planoEmCheckout) return;
+    setMetodoPendente(metodo);
     
     if (metodo === "pix") {
       setCarregando(planoEmCheckout);
@@ -177,8 +211,7 @@ function PlanoPage() {
           // No Pix pedimos apenas o básico (nome, CPF/CNPJ, e-mail, telefone).
           setDadosApenasBasico(true);
           setEtapaCheckout("dados-basicos");
-          const camposFaltantes = err.message.split(":")[1] || "";
-          toast.info(`Complete os dados de cobrança antes de prosseguir: ${camposFaltantes}`);
+          // O formulário abre no próprio fluxo e destaca somente o que falta.
         } else {
           toast.error(err.message || "Erro ao gerar PIX");
         }
@@ -205,23 +238,7 @@ function PlanoPage() {
         } else {
           setDadosApenasBasico(false);
           setEtapaCheckout("dados-basicos");
-          const labels = {
-            responsavel: "Nome completo",
-            documento: "CPF ou CNPJ",
-            email: "E-mail",
-            telefone: "Telefone",
-            cep: "CEP",
-            endereco: "Endereço",
-            endereco_numero: "Número",
-            bairro: "Bairro",
-            cidade: "Cidade",
-            uf: "UF"
-          };
-          const faltantes = Object.keys(erros)
-            .map(k => labels[k as keyof typeof labels] || k)
-            .join(", ");
-          
-          toast.info(`Complete os dados de cobrança antes de assinar. Faltando: ${faltantes}`);
+          // O formulário abre no próprio fluxo e destaca somente o que falta.
         }
       } catch (err) {
         console.error("Erro ao validar dados", err);
@@ -378,6 +395,77 @@ function PlanoPage() {
           </div>
         </CardContent>
       </Card>
+
+      {podeContratar && (
+        <Card className="border-border/50 bg-card/50 shadow-lg shadow-black/5">
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success/10">
+                <Receipt className="h-5 w-5 text-success" />
+              </div>
+              <div className="min-w-0 space-y-2">
+                <div>
+                  <h3 className="font-bold text-foreground">Dados de cobrança</h3>
+                  {resumoCarregando ? (
+                    <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Carregando dados...
+                    </p>
+                  ) : resumoCobrancaCompleto ? (
+                    <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-success">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Dados completos
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Complete os dados usados para emitir suas cobranças.
+                    </p>
+                  )}
+                </div>
+
+                {!resumoCarregando && resumoCobranca && (
+                  <div className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3">
+                    <p>
+                      <span className="font-medium text-foreground">CPF/CNPJ:</span>{" "}
+                      {resumoCobranca.documento
+                        ? formatarDocumento(resumoCobranca.documento)
+                        : "Não informado"}
+                    </p>
+                    <p className="truncate">
+                      <span className="font-medium text-foreground">E-mail:</span>{" "}
+                      {resumoCobranca.email || "Não informado"}
+                    </p>
+                    <p>
+                      <span className="font-medium text-foreground">Telefone:</span>{" "}
+                      {resumoCobranca.telefone
+                        ? mascararTelefone(resumoCobranca.telefone)
+                        : "Não informado"}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant={resumoCobrancaCompleto ? "outline" : "default"}
+              className="w-full shrink-0 sm:w-auto"
+              disabled={resumoCarregando}
+              onClick={() => {
+                setEditarDadosCompletos(resumoCobrancaCompleto);
+                setDadosDialogAberto(true);
+              }}
+            >
+              {resumoCobrancaCompleto ? (
+                <Pencil className="h-4 w-4" />
+              ) : (
+                <Receipt className="h-4 w-4" />
+              )}
+              {resumoCobrancaCompleto ? "Editar dados" : "Completar dados"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {erroContexto && (
         <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex items-start gap-3">
@@ -549,6 +637,26 @@ function PlanoPage() {
         </p>
       </div>
 
+      <Dialog open={dadosDialogAberto} onOpenChange={setDadosDialogAberto}>
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="max-h-[90vh] w-[95vw] max-w-[620px] overflow-y-auto border-none bg-white p-0 shadow-2xl dark:bg-[#020D08]"
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>Dados de cobrança</DialogTitle>
+          </DialogHeader>
+          <DadosCobranca
+            key={`dados-fixos-${editarDadosCompletos ? "editar" : "completar"}-${dadosDialogAberto}`}
+            editarTodos={editarDadosCompletos}
+            destacarFaltantes={!editarDadosCompletos}
+            onSaved={() => {
+              void carregarResumoCobranca();
+              setDadosDialogAberto(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
       <Dialog 
         open={checkoutAtivo} 
         onOpenChange={(o) => !processandoPagamento && setCheckoutAtivo(o)}
@@ -685,25 +793,21 @@ function PlanoPage() {
                 </DialogHeader>
 
                 <div className="max-h-[70vh] overflow-y-auto custom-scrollbar px-6 sm:px-8 pb-8">
-                  <DadosCobranca 
+                  <DadosCobranca
                     key={dadosApenasBasico ? "checkout-dados-pix" : "checkout-dados-completos"}
                     apenasBasico={dadosApenasBasico}
-                    onStatus={(ok) => {
-                      if (!ok || !planoEmCheckout) return;
-                      // Dados salvos: segue direto para o método escolhido.
-                      if (dadosApenasBasico) {
-                        void escolherMetodo("pix");
-                        return;
+                    destacarFaltantes
+                    onStatus={setCobrancaOk}
+                    onSaved={() => {
+                      void carregarResumoCobranca();
+                      const metodo = metodoPendente;
+                      setMetodoPendente(null);
+                      if (metodo) {
+                        void escolherMetodo(metodo);
+                      } else {
+                        setEtapaCheckout("metodo");
                       }
-                      fetchObterDados({}).then((r) => {
-                        setDadosCobrancaIniciais(r.dados);
-                        const completo = Object.keys(validarCobranca(r.dados)).length === 0;
-                        setCobrancaOk(completo);
-                        if (completo) {
-                          setEtapaCheckout("cartao");
-                        }
-                      });
-                    }} 
+                    }}
                   />
                 </div>
 
