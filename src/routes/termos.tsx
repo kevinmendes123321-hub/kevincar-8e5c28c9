@@ -4,7 +4,6 @@ import { FooterPublico } from "@/components/marketing/pagina-vendas";
 import { Logo } from "@/components/logo";
 import { MARCA, linkSuporte } from "@/lib/marca";
 import { linkCanonico, metaPagina } from "@/lib/seo";
-import { LIMITE_USUARIOS } from "@/lib/planos";
 import { TESTE_DIAS } from "@/lib/vendas";
 
 export const Route = createFileRoute("/termos")({
@@ -58,7 +57,7 @@ function Termos() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">3. Teste grátis</h2>
             <p className="mt-2">
-              Novas contas recebem {TESTE_DIAS} dias de teste com os recursos do plano Premium. Não
+              Novas contas recebem {TESTE_DIAS} dias de teste com todos os recursos do Gestor Pro. Não
               pedimos cartão de crédito e não há cobrança automática ao final do período. Terminado
               o teste, o acesso fica suspenso até a contratação de um plano — seus dados continuam
               guardados.
@@ -68,20 +67,14 @@ function Termos() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">4. Planos e usuários</h2>
             <p className="mt-2">
-              Os planos definem quais recursos ficam disponíveis e quantos usuários com login sua
-              empresa pode ter: {LIMITE_USUARIOS.basico} no Básico, {LIMITE_USUARIOS.profissional} no
-              Profissional e {LIMITE_USUARIOS.premium} no Premium. Funcionários sem acesso ao sistema
-              podem ser cadastrados sem ocupar essas vagas.
+              O plano Gestor Pro inclui todos os recursos e 1 usuário com login. Funcionários sem acesso próprio ao sistema podem ser cadastrados para serviços, equipe, comissões, agenda e relatórios sem ocupar a vaga de login.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">5. Mudança de plano</h2>
             <p className="mt-2">
-              Você pode subir ou descer de plano a qualquer momento pelo suporte. Ao descer de plano,
-              nenhum dado é apagado: os recursos do plano superior deixam de ficar disponíveis e, se
-              houver mais usuários do que o novo limite, o proprietário escolhe quais acessos ficam
-              ativos.
+              Assinaturas e históricos dos planos antigos continuam preservados. Para novas contratações, existe somente o plano Gestor Pro. Logins adicionais poderão ser contratados futuramente, sem que funcionários cadastrados sem login sejam cobrados.
             </p>
           </section>
 
