@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAcesso } from "@/hooks/use-acesso";
 import { listarAssinantes } from "@/lib/assinaturas.functions";
-import { registrarPushAdmin } from "@/lib/admin-notificacoes.functions";
+import { obterChavePublicaPushAdmin, registrarPushAdmin } from "@/lib/admin-notificacoes.functions";
 
 type Cadastro = { id: string; nome: string; responsavel: string | null; created_at: string };
 const LAST_SEEN_KEY = "gestorpro:admin-cadastros:last-seen";
@@ -24,6 +24,7 @@ function urlBase64ToUint8Array(value: string) {
 export function AdminCadastroNotificacoes() {
   const { isSuperAdmin, isLoading } = useAcesso();
   const listar = useServerFn(listarAssinantes);
+  const obterChavePublica = useServerFn(obterChavePublicaPushAdmin);
   const registrarPush = useServerFn(registrarPushAdmin);
   const navigate = useNavigate();
   const [lastSeen, setLastSeen] = useState<string | null>(null);
@@ -65,13 +66,11 @@ export function AdminCadastroNotificacoes() {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         throw new Error("Este aparelho não oferece suporte a notificações Web Push.");
       }
-      const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY as string | undefined;
-      if (!publicKey) throw new Error("A chave pública de notificações ainda não foi configurada.");
+      const { publicKey } = await obterChavePublica();
       const permissao = await Notification.requestPermission();
       if (permissao !== "granted") throw new Error("Permissão de notificações não concedida.");
 
-      let registration = await navigator.serviceWorker.getRegistration("/push/");
-      if (!registration) registration = await navigator.serviceWorker.register("/push-sw.js", { scope: "/push/" });
+      const registration = await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
@@ -101,7 +100,7 @@ export function AdminCadastroNotificacoes() {
       <PopoverContent align="end" className="w-[min(92vw,360px)] p-0">
         <div className="border-b p-4"><div className="font-semibold">Novos cadastros</div><p className="mt-1 text-xs text-muted-foreground">Atualiza automaticamente a cada 30 segundos.</p></div>
         <div className="max-h-72 overflow-y-auto">
-          {lista.slice(0, 10).map((item) => <button key={item.id} className="block w-full border-b px-4 py-3 text-left transition-colors hover:bg-muted/60" onClick={() => { marcarLidas(); void navigate({ to: "/assinantes" }); }}><div className="text-sm font-medium">{item.nome}</div><div className="text-xs text-muted-foreground">{item.responsavel || "Responsável não informado"} • {new Date(item.created_at).toLocaleString("pt-BR")}</div></button>)}
+          {lista.slice(0, 10).map((item) => <button key={item.id} className="block w-full border-b px-4 py-3 text-left transition-colors hover:bg-muted/60" onClick={() => { marcarLidas(); void navigate({ to: "/assinantes", search: { cadastro: item.id } as any }); }}><div className="text-sm font-medium">{item.nome}</div><div className="text-xs text-muted-foreground">{item.responsavel || "Responsável não informado"} • {new Date(item.created_at).toLocaleString("pt-BR")}</div></button>)}
           {!lista.length && <div className="p-4 text-sm text-muted-foreground">Nenhum cadastro encontrado.</div>}
         </div>
         <div className="p-3"><Button variant="outline" className="w-full" onClick={() => void ativarPush()} disabled={ativando}>{ativando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}Ativar notificações no celular</Button></div>
