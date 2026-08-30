@@ -77,7 +77,10 @@ function PlanoPage() {
   const [planoEmCheckout, setPlanoEmCheckout] = useState<Plano | null>(null);
   const [cobrancaOk, setCobrancaOk] = useState(false);
   const [etapaCheckout, setEtapaCheckout] = useState<"metodo" | "pix" | "cartao" | "dados-basicos">("metodo");
+  // Quando o Pix pede os dados, só o básico é obrigatório (sem endereço).
+  const [dadosApenasBasico, setDadosApenasBasico] = useState(false);
   const [dadosCobrancaIniciais, setDadosCobrancaIniciais] = useState<any>(null);
+
 
   const [checkoutAtivo, setCheckoutAtivo] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
