@@ -31,7 +31,8 @@ import { brl, cn, moedaParaCampo } from "@/lib/utils";
 import { lerUtmSalvas } from "@/lib/utmify";
 import { rastrearMeta } from "@/lib/meta-eventos";
 import { prepararPagamentoPix, confirmarPagamentoCartao, criarCheckoutAssinatura, obterDadosCobranca } from "@/lib/assinatura-asaas.functions";
-import { validarCobranca } from "@/lib/cobranca";
+import { formatarDocumento, validarCobranca, type DadosCobranca as DadosCobrancaType } from "@/lib/cobranca";
+import { mascararTelefone } from "@/lib/telefone";
 import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/plano")({
