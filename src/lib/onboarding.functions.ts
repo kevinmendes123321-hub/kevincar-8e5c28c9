@@ -16,7 +16,6 @@ export const verificarDocumento = createServerFn({ method: "POST" })
     const permitido = await consumirTentativa(`${data.sessao}|${data.campo}`);
     if (!permitido) throw new Error(RATE_LIMIT_MSG);
 
-
     const digitos = somenteDigitos(data.valor);
     if (data.campo === "cnpj" && !cnpjValido(digitos)) return { disponivel: true as const };
     if (data.campo === "cpf" && !cpfValido(digitos)) return { disponivel: true as const };
@@ -81,9 +80,9 @@ export const registrarOficina = createServerFn({ method: "POST" })
       email: data.email,
       password: data.senha,
       email_confirm: true,
-      user_metadata: { 
+      user_metadata: {
         nome: data.nome,
-        responsavel: data.nome 
+        responsavel: data.nome,
       },
     });
 
@@ -131,7 +130,6 @@ export const registrarOficina = createServerFn({ method: "POST" })
         utm_tracking: utmLimpo,
       };
 
-
       const inserirOrg = async (payload: Record<string, unknown>) =>
         supabaseAdmin
           .from("organizations")
@@ -168,7 +166,6 @@ export const registrarOficina = createServerFn({ method: "POST" })
         );
       }
 
-
       const { error: erroMembro } = await supabaseAdmin
         .from("organization_members")
         .insert({ organization_id: org.id, user_id: userId, role: "owner", ativo: true });
@@ -176,7 +173,6 @@ export const registrarOficina = createServerFn({ method: "POST" })
         console.error("[onboarding] falha ao vincular usuário:", erroMembro);
         throw new Error(`Falha ao vincular o usuário à empresa. (${erroMembro.message})`);
       }
-
 
       const fim = new Date();
       fim.setDate(fim.getDate() + DIAS_TESTE);
@@ -217,6 +213,17 @@ export const registrarOficina = createServerFn({ method: "POST" })
         });
       } catch (e) {
         console.error("[email] boas-vindas não enviado:", e);
+      }
+
+      try {
+        const { enviarPushNovoCadastro } = await import("@/lib/admin-notificacoes.server");
+        await enviarPushNovoCadastro({
+          organizationId: org.id,
+          responsavel: data.nome,
+          empresa: data.empresa,
+        });
+      } catch (e) {
+        console.error("[push] notificação de novo cadastro não enviada:", e);
       }
 
       return { ok: true as const, organization_id: org.id, teste_fim: testeFim };
