@@ -184,7 +184,7 @@ export const registrarOficina = createServerFn({ method: "POST" })
 
       const { error: erroSub } = await supabaseAdmin.from("subscriptions").insert({
         organization_id: org.id,
-        plano: "basico",
+        plano: "premium",
         status: "teste",
         valor_mensal: 0,
         teste_fim: testeFim,
@@ -194,7 +194,7 @@ export const registrarOficina = createServerFn({ method: "POST" })
       await supabaseAdmin.from("subscription_history").insert({
         organization_id: org.id,
         acao: "criar",
-        plano_novo: "basico",
+        plano_novo: "premium",
         status_novo: "teste",
         detalhes: `Cadastro público com teste grátis de ${DIAS_TESTE} dias`,
         admin_user_id: userId,
