@@ -49,13 +49,15 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
       uf: (contexto as any).organizacao_uf || "",
     };
 
-    const erros = validarCobranca(dadosMapeados);
-    const completo = Object.keys(erros).length === 0;
+    // Para entrar no sistema só o nome do responsável é necessário.
+    // CPF/CNPJ e endereço são pedidos na etapa de assinatura.
+    const completo = nomeCompletoValido(dadosMapeados.responsavel);
 
     if (completo) {
       setPronto(true);
       return;
     }
+
 
     void carregar({})
       .then((r) => setForm(r.dados))
