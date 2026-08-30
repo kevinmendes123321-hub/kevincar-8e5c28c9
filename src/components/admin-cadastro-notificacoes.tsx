@@ -21,6 +21,25 @@ function urlBase64ToUint8Array(value: string) {
   return Uint8Array.from([...raw].map((char) => char.charCodeAt(0)));
 }
 
+async function obterServiceWorkerAtivo() {
+  let registration = await navigator.serviceWorker.getRegistration("/");
+  if (!registration) {
+    registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  }
+
+  if (registration.active) return registration;
+
+  return await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      window.setTimeout(
+        () => reject(new Error("O aplicativo ainda está atualizando. Feche e abra o Gestor Pro e tente novamente.")),
+        12_000,
+      ),
+    ),
+  ]);
+}
+
 export function AdminCadastroNotificacoes() {
   const { isSuperAdmin, isLoading } = useAcesso();
   const listar = useServerFn(listarAssinantes);
@@ -66,11 +85,12 @@ export function AdminCadastroNotificacoes() {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         throw new Error("Este aparelho não oferece suporte a notificações Web Push.");
       }
+
       const { publicKey } = await obterChavePublica();
-      const permissao = await Notification.requestPermission();
+      const permissao = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
       if (permissao !== "granted") throw new Error("Permissão de notificações não concedida.");
 
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await obterServiceWorkerAtivo();
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
@@ -78,9 +98,16 @@ export function AdminCadastroNotificacoes() {
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         });
       }
+
       const json = subscription.toJSON();
       if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error("Inscrição push inválida.");
-      await registrarPush({ data: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } } });
+
+      await registrarPush({
+        data: {
+          endpoint: json.endpoint,
+          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+        },
+      });
       toast.success("Notificações ativadas neste aparelho.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível ativar as notificações.");
