@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { recoverAndReload } from "@/lib/pwa-recovery";
 import { TEMA_INLINE_SCRIPT } from "@/lib/tema";
 import { TemaToggle } from "@/components/tema-toggle";
+import { AdminCadastroNotificacoes } from "@/components/admin-cadastro-notificacoes";
 
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -191,6 +192,7 @@ function RootComponent() {
                   <Logo variante="completa-escura" className="h-8 w-auto" />
                 </Link>
                 <div className="ml-auto flex items-center gap-2">
+                  <AdminCadastroNotificacoes />
                   <TemaToggle className="text-white hover:bg-white/10 hover:text-white" />
                   <PwaInstallButton className="text-white border-white/20 hover:bg-white/10 hover:text-white" />
                   <SairButton className="text-white hover:bg-white/10 hover:text-white" />
@@ -210,4 +212,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-
