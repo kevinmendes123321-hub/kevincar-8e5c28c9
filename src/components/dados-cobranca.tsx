@@ -126,21 +126,23 @@ export const DadosCobranca = memo(({
         if (!snapshotFeito.current) {
           snapshotFeito.current = true;
           const d = r.dados;
+          const problemas = validarCobranca(d);
+          const precisa = (campo: keyof DadosCobrancaType) =>
+            editarTodos || Boolean(problemas[campo]);
           const campos = {
-            responsavel: editarTodos || !d.responsavel,
-            documento: editarTodos || !d.documento,
-            email: editarTodos || !d.email,
-            telefone: editarTodos || !d.telefone,
-            cep: editarTodos || !d.cep,
-            endereco: editarTodos || !d.endereco,
-            endereco_numero: editarTodos || !d.endereco_numero,
-            bairro: editarTodos || !d.bairro,
-            cidade: editarTodos || !d.cidade,
-            uf: editarTodos || !d.uf,
+            responsavel: precisa("responsavel"),
+            documento: precisa("documento"),
+            email: precisa("email"),
+            telefone: precisa("telefone"),
+            cep: precisa("cep"),
+            endereco: precisa("endereco"),
+            endereco_numero: precisa("endereco_numero"),
+            bairro: precisa("bairro"),
+            cidade: precisa("cidade"),
+            uf: precisa("uf"),
           };
           setFaltando(campos);
           if (destacarFaltantes) {
-            const problemas = validarCobranca(d);
             setErros(
               Object.fromEntries(
                 Object.entries(problemas).filter(([campo]) => campos[campo as keyof typeof campos]),
