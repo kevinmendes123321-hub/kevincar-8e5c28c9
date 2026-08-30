@@ -6,7 +6,7 @@
  */
 
 import { brl } from "@/lib/utils";
-import { LIMITE_USUARIOS, PLANO_LABEL, type Plano } from "@/lib/planos";
+import type { Plano } from "@/lib/planos";
 
 /** Dias do teste grátis (espelha DIAS_TESTE do cadastro, que é server-only). */
 export const TESTE_DIAS = 3;
@@ -185,54 +185,34 @@ export type PlanoVenda = {
   itens: string[];
 };
 
-const BASE_ITENS = [
+const PLANO_COMPLETO_ITENS = [
   "Clientes, veículos e itens",
   "Ordens de serviço ilimitadas",
-  "Orçamento, aprovação e impressão",
+  "Orçamentos, aprovação e impressão",
   "Mensagens de WhatsApp",
   "Catálogo de serviços",
-  "Financeiro essencial",
+  "Financeiro completo, despesas e metas",
+  "Agenda e equipe",
+  "Responsável pela ordem",
+  "Portal do cliente por link",
+  "Fotos na ordem de serviço",
+  "Estoque com baixa automática",
+  "Relatórios avançados",
   "Leitura de placa por foto",
 ];
 
 export const PLANOS_VENDA: PlanoVenda[] = [
   {
-    id: "basico",
-    nome: PLANO_LABEL.basico,
-    preco: 39.9,
-    resumo: "Para quem está começando e quer organizar a operação.",
-    usuarios: LIMITE_USUARIOS.basico,
-    itens: [...BASE_ITENS],
-  },
-  {
-    id: "profissional",
-    nome: PLANO_LABEL.profissional,
-    preco: 69.9,
-    resumo: "Para negócios que precisam de uma gestão mais completa.",
-    usuarios: LIMITE_USUARIOS.profissional,
-    destaque: true,
-    selo: "Recomendado",
-    itens: [
-      "Tudo do Básico",
-      "Equipe e responsável pela ordem",
-      "Portal do cliente por link",
-      "Fotos na ordem de serviço",
-      "Estoque com baixa automática",
-      "Financeiro avançado, despesas e metas",
-    ],
-  },
-  {
+    // O identificador premium é mantido internamente para compatibilidade com
+    // o enum do banco, assinaturas antigas, webhooks e gates de recursos.
     id: "premium",
-    nome: PLANO_LABEL.premium,
-    preco: 99.9,
-    resumo: "Para quem quer os recursos mais avançados do Gestor Pro.",
-    usuarios: LIMITE_USUARIOS.premium,
-    itens: [
-      "Tudo do Profissional",
-      "Relatórios avançados",
-      "Maior número de usuários com acesso",
-      "Prioridade no suporte",
-    ],
+    nome: "Gestor Pro",
+    preco: 39.9,
+    resumo: "Todos os recursos por um preço simples e sem complicação.",
+    usuarios: 1,
+    destaque: true,
+    selo: "PLANO COMPLETO",
+    itens: PLANO_COMPLETO_ITENS,
   },
 ];
 
@@ -260,22 +240,12 @@ export const FAQ: Pergunta[] = [
       "Sim. Cada empresa tem seu próprio espaço e as regras de acesso do banco garantem que ninguém veja os dados de outra empresa.",
   },
   {
-    pergunta: "Posso trocar de plano depois?",
-    resposta:
-      "Pode, a qualquer momento. É só falar com o suporte para subir ou descer de plano.",
-  },
-  {
-    pergunta: "O que acontece com meus dados se eu fizer downgrade?",
-    resposta:
-      "Nada é apagado. Os recursos do plano superior deixam de ficar disponíveis, mas todo o histórico continua guardado e volta a aparecer se você subir de plano de novo.",
-  },
-  {
     pergunta: "Quantos usuários posso ter?",
-    resposta: `Usuários com login: ${LIMITE_USUARIOS.basico} no Básico, ${LIMITE_USUARIOS.profissional} no Profissional e ${LIMITE_USUARIOS.premium} no Premium. Funcionários sem acesso ao sistema podem ser cadastrados sem ocupar essas vagas.`,
+    resposta: "O plano inclui 1 usuário com login. Funcionários cadastrados sem acesso ao sistema não ocupam essa vaga. Logins adicionais poderão ser contratados futuramente.",
   },
   {
     pergunta: "Como funciona o teste grátis?",
-    resposta: `Você cria sua conta e usa o Gestor Pro completo, com recursos Premium, por ${TESTE_DIAS} dias. Não pedimos cartão de crédito e não há cobrança automática ao final.`,
+    resposta: `Você cria sua conta e usa todos os recursos do Gestor Pro por ${TESTE_DIAS} dias. Não pedimos cartão de crédito e não há cobrança automática ao final.`,
   },
   {
     pergunta: "Serve somente para oficina?",
