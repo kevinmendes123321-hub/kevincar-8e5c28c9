@@ -77,7 +77,10 @@ function PlanoPage() {
   const [planoEmCheckout, setPlanoEmCheckout] = useState<Plano | null>(null);
   const [cobrancaOk, setCobrancaOk] = useState(false);
   const [etapaCheckout, setEtapaCheckout] = useState<"metodo" | "pix" | "cartao" | "dados-basicos">("metodo");
+  // Quando o Pix pede os dados, só o básico é obrigatório (sem endereço).
+  const [dadosApenasBasico, setDadosApenasBasico] = useState(false);
   const [dadosCobrancaIniciais, setDadosCobrancaIniciais] = useState<any>(null);
+
 
   const [checkoutAtivo, setCheckoutAtivo] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
@@ -126,6 +129,7 @@ function PlanoPage() {
     setCheckoutAtivo(true);
     setCartaoAprovado(null);
     setPixData(null);
+    setDadosApenasBasico(false);
 
     // Plano escolhido e checkout aberto.
     void rastrearMeta("InitiateCheckout", {
@@ -133,26 +137,18 @@ function PlanoPage() {
       periodo,
       value: valorPlano(plano),
     });
-    
-    
-    // Pré-carrega dados para simplificar fluxo
+
+    // Pré-carrega o que já existe. A escolha do método vem primeiro: os dados
+    // de cobrança só são pedidos depois, e apenas se faltar algo.
     try {
       const r = await fetchObterDados({});
       setDadosCobrancaIniciais(r.dados);
-      
-      // Validação completa incluindo endereço
-      const erros = validarCobranca(r.dados);
-      const completo = Object.keys(erros).length === 0;
-      setCobrancaOk(completo);
-      
-      // Se faltarem dados essenciais, força o preenchimento antes
-      if (!completo) {
-        setEtapaCheckout("dados-basicos");
-      }
+      setCobrancaOk(Object.keys(validarCobranca(r.dados)).length === 0);
     } catch (e) {
       console.error("Erro ao pré-carregar dados", e);
     }
   }
+
 
   async function escolherMetodo(metodo: "cartao" | "pix") {
     if (!planoEmCheckout) return;
@@ -171,9 +167,11 @@ function PlanoPage() {
         });
       } catch (err: any) {
         if (err.message?.includes("Dados obrigatórios faltando") || err.message?.includes("Dados de cobrança incompletos")) {
+          // No Pix pedimos apenas o básico (nome, CPF/CNPJ, e-mail, telefone).
+          setDadosApenasBasico(true);
           setEtapaCheckout("dados-basicos");
           const camposFaltantes = err.message.split(":")[1] || "";
-          toast.info(`Complete os dados da oficina antes de prosseguir: ${camposFaltantes}`);
+          toast.info(`Complete os dados de cobrança antes de prosseguir: ${camposFaltantes}`);
         } else {
           toast.error(err.message || "Erro ao gerar PIX");
         }
@@ -185,6 +183,7 @@ function PlanoPage() {
       try {
         // Buscamos dados atualizados do servidor para garantir validação real
         const r = await fetchObterDados({});
+        setDadosCobrancaIniciais(r.dados);
         const erros = validarCobranca(r.dados);
         const completo = Object.keys(erros).length === 0;
         
@@ -197,6 +196,7 @@ function PlanoPage() {
             value: valorPlano(planoEmCheckout),
           });
         } else {
+          setDadosApenasBasico(false);
           setEtapaCheckout("dados-basicos");
           const labels = {
             responsavel: "Nome completo",
@@ -214,14 +214,16 @@ function PlanoPage() {
             .map(k => labels[k as keyof typeof labels] || k)
             .join(", ");
           
-          toast.info(`Complete seu cadastro antes de assinar. Faltando: ${faltantes}`);
+          toast.info(`Complete os dados de cobrança antes de assinar. Faltando: ${faltantes}`);
         }
       } catch (err) {
         console.error("Erro ao validar dados", err);
+        setDadosApenasBasico(false);
         setEtapaCheckout("dados-basicos");
       }
     }
   }
+
 
 
   async function handleCartaoSubmit(data: CartaoData, plano: Plano) {
@@ -665,10 +667,11 @@ function PlanoPage() {
                     </div>
                     <div className="flex-1 pt-0.5">
                       <DialogTitle className="text-xl font-black text-foreground">
-                        Dados da oficina
+                        Dados de cobrança
                       </DialogTitle>
                       <p className="text-sm text-muted-foreground font-medium mt-1">
-                        Complete os dados da sua oficina para gerar a assinatura com segurança.
+                        Só o que falta para emitir a cobrança. O que já está cadastrado é
+                        aproveitado automaticamente.
                       </p>
                     </div>
                   </div>
@@ -676,22 +679,27 @@ function PlanoPage() {
 
                 <div className="max-h-[70vh] overflow-y-auto custom-scrollbar px-6 sm:px-8 pb-8">
                   <DadosCobranca 
-                    key="checkout-dados-completos"
+                    key={dadosApenasBasico ? "checkout-dados-pix" : "checkout-dados-completos"}
+                    apenasBasico={dadosApenasBasico}
                     onStatus={(ok) => {
-                      if (ok && planoEmCheckout) {
-                        // Quando os dados são salvos com sucesso, abre AUTOMATICAMENTE o formulário do cartão
-                        fetchObterDados({}).then(r => {
-                          setDadosCobrancaIniciais(r.dados);
-                          const completo = Object.keys(validarCobranca(r.dados)).length === 0;
-                          setCobrancaOk(completo);
-                          if (completo) {
-                            setEtapaCheckout("cartao");
-                          }
-                        });
+                      if (!ok || !planoEmCheckout) return;
+                      // Dados salvos: segue direto para o método escolhido.
+                      if (dadosApenasBasico) {
+                        void escolherMetodo("pix");
+                        return;
                       }
+                      fetchObterDados({}).then((r) => {
+                        setDadosCobrancaIniciais(r.dados);
+                        const completo = Object.keys(validarCobranca(r.dados)).length === 0;
+                        setCobrancaOk(completo);
+                        if (completo) {
+                          setEtapaCheckout("cartao");
+                        }
+                      });
                     }} 
                   />
                 </div>
+
               </div>
             ) : (
               <div className="p-0">

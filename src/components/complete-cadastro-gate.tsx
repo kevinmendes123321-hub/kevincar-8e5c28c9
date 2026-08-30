@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
-import { nomeCompletoValido, validarCobranca, type DadosCobranca as DadosCobrancaType } from "@/lib/cobranca";
+import { nomeCompletoValido, type DadosCobranca as DadosCobrancaType } from "@/lib/cobranca";
 import { useAcesso } from "@/hooks/use-acesso";
 import { useServerFn } from "@tanstack/react-start";
 import { obterDadosCobranca, salvarDadosCobranca } from "@/lib/assinatura-asaas.functions";
@@ -49,13 +49,15 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
       uf: (contexto as any).organizacao_uf || "",
     };
 
-    const erros = validarCobranca(dadosMapeados);
-    const completo = Object.keys(erros).length === 0;
+    // Para entrar no sistema só o nome do responsável é necessário.
+    // CPF/CNPJ e endereço são pedidos na etapa de assinatura.
+    const completo = nomeCompletoValido(dadosMapeados.responsavel);
 
     if (completo) {
       setPronto(true);
       return;
     }
+
 
     void carregar({})
       .then((r) => setForm(r.dados))
@@ -66,7 +68,9 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
     e.preventDefault();
     if (!form) return;
 
-    const erros = validarCobranca(form);
+    const erros = nomeCompletoValido(form.responsavel)
+      ? ({} as Record<string, string>)
+      : ({ responsavel: "Informe seu nome completo." } as Record<string, string>);
     if (Object.keys(erros).length > 0) {
       const labels: any = {
         responsavel: "Nome completo",
@@ -87,7 +91,7 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
 
     setSalvando(true);
     try {
-      const r = await salvar({ data: { dados: form } });
+      const r = await salvar({ data: { dados: form, apenasBasico: true } });
       if (!r.ok) throw new Error(r.mensagem || "Erro ao salvar");
       toast.success("Cadastro atualizado com sucesso!");
       await recarregar();
@@ -108,7 +112,9 @@ export function CompleteCadastroGate({ children }: { children: React.ReactNode }
   }
 
   if (!pronto && form) {
-    const erros = validarCobranca(form);
+    const erros = nomeCompletoValido(form.responsavel)
+      ? ({} as Record<string, string>)
+      : ({ responsavel: "Informe seu nome completo." } as Record<string, string>);
     const campos = Object.keys(erros) as (keyof DadosCobrancaType)[];
 
     return (
