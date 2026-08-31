@@ -1,30 +1,20 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
+  Building2,
+  Briefcase,
   Eye,
   EyeOff,
-  Info,
   Loader2,
-  ArrowRight,
-  Mail,
-  User,
   Lock,
-  Building2,
-  Phone,
-  Briefcase,
+  Mail,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import {
-  TELEFONE_INVALIDO,
-  mascararTelefone,
-  normalizarTelefoneEntrada,
-  telefoneValido,
-} from "@/lib/telefone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -36,9 +26,11 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { lerUtmSalvas } from "@/lib/utmify";
-import { erroSenha, SENHAS_DIFERENTES } from "@/lib/senha-forte";
-import { RequisitosSenha } from "@/components/requisitos-senha";
-import { registrarOficina, verificarEmailNoAvanco } from "@/lib/onboarding.functions";
+import {
+  registrarOficina,
+  registrarOficinaOAuth,
+  verificarEmailNoAvanco,
+} from "@/lib/onboarding.functions";
 import { DIAS_TESTE, SEGMENTOS } from "@/lib/onboarding.server";
 import { rastrearMeta } from "@/lib/meta-eventos";
 import { Turnstile, mensagemErroTurnstile } from "@/components/turnstile";
@@ -50,12 +42,12 @@ export const Route = createFileRoute("/criar-conta")({
       { title: "Criar conta | Gestor Pro" },
       {
         name: "description",
-        content: `Crie a conta da sua oficina e teste o sistema Gestor Pro grátis por ${DIAS_TESTE} dias, sem cartão de crédito.`,
+        content: `Crie sua conta e teste o Gestor Pro grátis por ${DIAS_TESTE} dias, sem cartão de crédito.`,
       },
       { property: "og:title", content: "Criar conta | Gestor Pro" },
       {
         property: "og:description",
-        content: "Cadastre sua oficina e comece o teste grátis do sistema Gestor Pro.",
+        content: "Crie sua conta em poucos segundos e comece o teste grátis do Gestor Pro.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -78,33 +70,37 @@ function idSessao() {
   return id;
 }
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.52h3.24c1.9-1.75 2.98-4.33 2.98-7.37Z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.98-.9 6.64-2.4l-3.24-2.52c-.9.6-2.05.96-3.4.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.6A10 10 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.39 13.91A6 6 0 0 1 6.08 12c0-.66.11-1.3.31-1.91v-2.6H3.04A10 10 0 0 0 2 12c0 1.61.39 3.14 1.04 4.51l3.35-2.6Z" />
+      <path fill="#EA4335" d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.88-2.88A9.64 9.64 0 0 0 12 2a10 10 0 0 0-8.96 5.49l3.35 2.6C7.18 7.72 9.39 5.96 12 5.96Z" />
+    </svg>
+  );
+}
+
 function CriarConta() {
   const router = useRouter();
   const criar = useServerFn(registrarOficina);
+  const criarGoogle = useServerFn(registrarOficinaOAuth);
   const checarEmail = useServerFn(verificarEmailNoAvanco);
 
-  const [etapa, setEtapa] = useState(1);
-
-  // Início do cadastro: chegou aqui vindo de "Criar conta" / "Testar grátis".
-  // Uma única vez por sessão, sem duplicar em re-render ou volta de etapa.
-  useEffect(() => {
-    void rastrearMeta("RegistrationStarted", { umaVezPorSessao: "registration-started" });
-  }, []);
-
+  const [etapa, setEtapa] = useState<1 | 2>(1);
+  const [modoGoogle, setModoGoogle] = useState(false);
   const [verSenha, setVerSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [checandoEmail, setChecandoEmail] = useState(false);
+  const [abrindoGoogle, setAbrindoGoogle] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [erroEmail, setErroEmail] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const exigeCaptcha = captchaObrigatorio();
 
   const [form, setForm] = useState({
-    nome: "",
     email: "",
     senha: "",
-    confirmar: "",
-    telefone: "",
     empresa: "",
     segmento: "",
     segmento_outro: "",
@@ -113,20 +109,34 @@ function CriarConta() {
   const set = (campo: keyof typeof form, valor: string) =>
     setForm((f) => ({ ...f, [campo]: valor }));
 
-  async function avancar1(e: React.FormEvent) {
+  useEffect(() => {
+    void rastrearMeta("RegistrationStarted", { umaVezPorSessao: "registration-started" });
+
+    if (typeof window === "undefined") return;
+    const voltouGoogle = new URLSearchParams(window.location.search).get("oauth") === "1";
+    if (!voltouGoogle) return;
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error || !data.session) {
+        setErro("Não foi possível concluir o acesso com Google. Tente novamente.");
+        return;
+      }
+      setModoGoogle(true);
+      set("email", data.session.user.email ?? "");
+      setEtapa(2);
+      void rastrearMeta("RegistrationStepCompleted", { step: 1 });
+    });
+  }, []);
+
+  async function avancarEmail(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
     setErroEmail(null);
 
-    const partesNome = form.nome.trim().split(/\s+/).filter((p) => p.length >= 2);
-    if (partesNome.length < 2) {
-      return setErro("Informe seu nome completo (nome e sobrenome).");
+    if (form.senha.length < 6) {
+      setErro("A senha deve ter no mínimo 6 caracteres.");
+      return;
     }
-    if (!telefoneValido(form.telefone)) return setErro(TELEFONE_INVALIDO);
-
-    const problemaSenha = erroSenha(form.senha);
-    if (problemaSenha) return setErro(problemaSenha);
-    if (form.senha !== form.confirmar) return setErro(SENHAS_DIFERENTES);
 
     setChecandoEmail(true);
     try {
@@ -146,34 +156,84 @@ function CriarConta() {
     }
   }
 
+  async function continuarGoogle() {
+    setErro(null);
+    setAbrindoGoogle(true);
+    try {
+      const redirectTo = `${window.location.origin}/criar-conta?oauth=1`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setErro(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível continuar com Google. Tente novamente.",
+      );
+      setAbrindoGoogle(false);
+    }
+  }
+
   async function finalizar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
     if (form.empresa.trim().length < 2) return setErro("Informe o nome da empresa.");
     if (!form.segmento) return setErro("Selecione o segmento da empresa.");
-    if (exigeCaptcha && !captchaToken) return setErro("Conclua a verificação de segurança.");
+    if (!modoGoogle && exigeCaptcha && !captchaToken) {
+      return setErro("Conclua a verificação de segurança.");
+    }
 
     setEnviando(true);
     try {
+      if (modoGoogle) {
+        const { data: sessao, error: erroSessao } = await supabase.auth.getSession();
+        const token = sessao.session?.access_token;
+        if (erroSessao || !token) throw new Error("Sua sessão do Google expirou. Tente novamente.");
+
+        const r = await criarGoogle({
+          data: {
+            accessToken: token,
+            empresa: form.empresa.trim(),
+            segmento: form.segmento,
+            segmento_outro: form.segmento_outro.trim() || null,
+            utm: lerUtmSalvas() as Record<string, string>,
+          },
+        });
+
+        if (!r.ja_configurado) {
+          void rastrearMeta("RegistrationStepCompleted", { step: 2 });
+          void rastrearMeta("CompleteRegistration", {
+            email: form.email.trim(),
+            nome: "",
+            telefone: null,
+            contentName: "Teste grátis Gestor Pro",
+          });
+          toast.success(`Conta criada! Teste grátis de ${DIAS_TESTE} dias liberado.`);
+        }
+        await router.navigate({ to: "/" });
+        return;
+      }
+
       await criar({
         data: {
-          nome: form.nome.trim(),
+          nome: null,
           email: form.email.trim(),
           senha: form.senha,
           empresa: form.empresa.trim(),
-          telefone: normalizarTelefoneEntrada(form.telefone) || null,
+          telefone: null,
           segmento: form.segmento,
           segmento_outro: form.segmento_outro.trim() || null,
           utm: lerUtmSalvas() as Record<string, string>,
         },
       });
-      // Rastreamento Meta: só depois da conta e da organização realmente
-      // criadas no banco. Nunca interrompe o cadastro.
+
       void rastrearMeta("RegistrationStepCompleted", { step: 2 });
       void rastrearMeta("CompleteRegistration", {
         email: form.email.trim(),
-        telefone: normalizarTelefoneEntrada(form.telefone) || null,
-        nome: form.nome.trim(),
+        telefone: null,
+        nome: "",
         contentName: "Teste grátis Gestor Pro",
       });
 
@@ -183,6 +243,7 @@ function CriarConta() {
         options: captchaToken ? { captchaToken } : {},
       });
       if (error) throw new Error("Conta criada. Faça o login para entrar.");
+
       toast.success(`Conta criada! Teste grátis de ${DIAS_TESTE} dias liberado.`);
       await router.navigate({ to: "/" });
     } catch (err) {
@@ -193,222 +254,159 @@ function CriarConta() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <div className="relative w-full max-w-[420px]">
-        {/* Glow sutil */}
-        <div className="absolute -inset-1 rounded-[24px] bg-primary/5 blur-xl" />
+    <div className="dark" style={{ colorScheme: "dark" }}>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-6 sm:py-8">
+        <div className="relative w-full max-w-[420px]">
+          <div className="absolute -inset-1 rounded-[24px] bg-primary/10 blur-2xl" />
 
-        <div className="relative w-full overflow-hidden rounded-[24px] border border-border bg-card/80 p-8 shadow-2xl backdrop-blur-xl sm:p-10">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => (etapa === 1 ? router.navigate({ to: "/" }) : setEtapa(1))}
-              className="rounded-full bg-muted p-2 text-muted-foreground transition-all hover:bg-muted/80 hover:text-foreground"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <h1 className="flex-1 text-center text-lg font-bold text-foreground">
-              {etapa === 1 ? "Criar conta" : "Sua empresa"}
-            </h1>
-            <Logo variante="simbolo" className="h-8 w-auto brightness-110 contrast-125" />
-          </div>
+          <div className="relative w-full overflow-hidden rounded-[24px] border border-primary/20 bg-card/90 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <Logo variante="completa-escura" className="h-12 w-auto" />
+              <h1 className="mt-5 text-2xl font-bold text-foreground">
+                {etapa === 1 ? "Bem-vindo ao Gestor Pro" : "Vamos configurar seu Gestor Pro"}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {etapa === 1
+                  ? "Crie sua conta em poucos segundos"
+                  : "Só faltam duas informações para começar"}
+              </p>
+            </div>
 
-          <div className="mt-8">
-            {etapa === 1 && (
-              <form onSubmit={avancar1} className="space-y-5">
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="nome"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            {etapa === 1 ? (
+              <>
+                <div className="mb-6 grid grid-cols-2 rounded-xl bg-muted/60 p-1">
+                  <button
+                    type="button"
+                    onClick={() => void router.navigate({ to: "/", search: { login: "1" } as never })}
+                    className="h-10 rounded-lg text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    Nome completo (ex: João Silva)
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <User className="h-5 w-5" />
-                    </div>
-                    <Input
-                      id="nome"
-                      value={form.nome}
-                      onChange={(e) => set("nome", e.target.value)}
-                      placeholder="Digite seu nome e sobrenome"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
-                      required
-                    />
-                  </div>
+                    Entrar
+                  </button>
+                  <button
+                    type="button"
+                    className="h-10 rounded-lg bg-background text-sm font-semibold text-foreground shadow-sm"
+                    aria-current="page"
+                  >
+                    Criar conta
+                  </button>
                 </div>
 
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="telefone"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    WhatsApp
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <Phone className="h-5 w-5" />
+                <form onSubmit={avancarEmail} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">E-mail</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        value={form.email}
+                        onChange={(e) => {
+                          set("email", e.target.value);
+                          if (erroEmail) setErroEmail(null);
+                        }}
+                        placeholder="seu@email.com"
+                        className="h-12 bg-muted/40 pl-11"
+                        required
+                      />
                     </div>
-                    <Input
-                      id="telefone"
-                      value={mascararTelefone(form.telefone)}
-                      inputMode="tel"
-                      maxLength={16}
-                      onChange={(e) => set("telefone", normalizarTelefoneEntrada(e.target.value))}
-                      placeholder="(00) 00000-0000"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
-                      required
-                    />
+                    {erroEmail && <p className="text-xs font-medium text-destructive">{erroEmail}</p>}
                   </div>
-                </div>
 
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="email"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    E-mail
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <Mail className="h-5 w-5" />
+                  <div className="space-y-2">
+                    <Label htmlFor="senha">Senha (mín. 6)</Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="senha"
+                        type={verSenha ? "text" : "password"}
+                        autoComplete="new-password"
+                        minLength={6}
+                        maxLength={72}
+                        value={form.senha}
+                        onChange={(e) => set("senha", e.target.value)}
+                        placeholder="Mínimo 6 caracteres"
+                        className="h-12 bg-muted/40 pl-11 pr-11"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setVerSenha((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        aria-label={verSenha ? "Ocultar senha" : "Mostrar senha"}
+                      >
+                        {verSenha ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
                     </div>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => {
-                        set("email", e.target.value);
-                        if (erroEmail) setErroEmail(null);
-                      }}
-                      placeholder="exemplo@email.com"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
-                      required
-                    />
                   </div>
-                  {erroEmail && (
-                    <p className="ml-1 text-xs font-medium text-destructive">{erroEmail}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="senha"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    Senha de acesso
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <Lock className="h-5 w-5" />
-                    </div>
-                    <Input
-                      id="senha"
-                      type={verSenha ? "text" : "password"}
-                      value={form.senha}
-                      onChange={(e) => set("senha", e.target.value)}
-                      placeholder="Mínimo 8 caracteres"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 pr-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setVerSenha((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label={verSenha ? "Ocultar senha" : "Mostrar senha"}
-                    >
-                      {verSenha ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                    </button>
-                  </div>
-                </div>
+                  {erro && <p className="text-center text-sm font-medium text-destructive">{erro}</p>}
 
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="confirmar"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    Confirmar senha
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <Lock className="h-5 w-5" />
-                    </div>
-                    <Input
-                      id="confirmar"
-                      type={verSenha ? "text" : "password"}
-                      value={form.confirmar}
-                      onChange={(e) => set("confirmar", e.target.value)}
-                      placeholder="Repita a senha"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
-                      required
-                    />
-                  </div>
-                  <RequisitosSenha
-                    senha={form.senha}
-                    confirmar={form.confirmar}
-                    className="ml-1 pt-1 text-left"
-                  />
-                </div>
-
-                {erro && (
-                  <p className="text-center text-sm font-medium text-destructive">{erro}</p>
-                )}
-
-                <div className="space-y-2">
-                  <Button
-                    type="submit"
-                    className="h-12 w-full rounded-xl bg-gradient-to-r from-primary to-primary/80 font-bold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.01]"
-                    disabled={checandoEmail}
-                  >
-                    {checandoEmail ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      <>
-                        Começar meu teste grátis <ArrowRight className="ml-2 h-5 w-5" />
-                      </>
-                    )}
+                  <Button type="submit" className="h-12 w-full rounded-xl font-bold" disabled={checandoEmail}>
+                    {checandoEmail ? <Loader2 className="h-5 w-5 animate-spin" /> : "Criar conta grátis"}
                   </Button>
                   <p className="text-center text-xs font-medium text-muted-foreground">
                     {DIAS_TESTE} dias grátis • Sem cartão
                   </p>
-                </div>
-              </form>
-            )}
+                </form>
 
-            {etapa === 2 && (
+                <div className="my-5 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs font-medium uppercase text-muted-foreground">ou</span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 w-full rounded-xl font-semibold"
+                  onClick={() => void continuarGoogle()}
+                  disabled={abrindoGoogle}
+                >
+                  {abrindoGoogle ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon />}
+                  <span className="ml-2">Continuar com Google</span>
+                </Button>
+              </>
+            ) : (
               <form onSubmit={finalizar} className="space-y-5">
-                <div className="space-y-2 text-left">
-                  <Label
-                    htmlFor="empresa"
-                    className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    Nome da empresa
-                  </Label>
-                  <div className="group relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                      <Building2 className="h-5 w-5" />
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (modoGoogle) {
+                      void supabase.auth.signOut().finally(() => setModoGoogle(false));
+                    }
+                    setEtapa(1);
+                    setErro(null);
+                  }}
+                  className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Voltar
+                </button>
+
+                <div className="space-y-2">
+                  <Label htmlFor="empresa">Nome da empresa</Label>
+                  <div className="relative">
+                    <Building2 className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="empresa"
                       value={form.empresa}
                       onChange={(e) => set("empresa", e.target.value)}
                       placeholder="Ex: Oficina do João"
-                      className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground transition-all focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
+                      className="h-12 bg-muted/40 pl-11"
+                      autoFocus
                       required
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2 text-left">
-                  <Label className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Segmento principal
-                  </Label>
+                <div className="space-y-2">
+                  <Label>Segmento</Label>
                   <Select value={form.segmento} onValueChange={(v) => set("segmento", v)}>
-                    <SelectTrigger className="h-12 border-border bg-muted/50 text-foreground focus:ring-primary/20">
+                    <SelectTrigger className="h-12 bg-muted/40">
                       <SelectValue placeholder="Selecione seu segmento" />
                     </SelectTrigger>
-                    <SelectContent className="border-border bg-popover text-popover-foreground">
+                    <SelectContent>
                       {SEGMENTOS.map((s) => (
                         <SelectItem key={s.value} value={s.value}>
                           {s.label}
@@ -419,46 +417,25 @@ function CriarConta() {
                 </div>
 
                 {form.segmento === "outro" && (
-                  <div className="space-y-2 text-left">
-                    <Label
-                      htmlFor="outro"
-                      className="ml-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                    >
-                      Outro (especifique)
-                    </Label>
-                    <div className="group relative">
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary">
-                        <Briefcase className="h-5 w-5" />
-                      </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="outro">Outro segmento</Label>
+                    <div className="relative">
+                      <Briefcase className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="outro"
                         value={form.segmento_outro}
                         onChange={(e) => set("segmento_outro", e.target.value)}
-                        placeholder="Ex: Lanternagem, Estética..."
-                        className="h-12 w-full border-border bg-muted/50 pl-11 text-foreground focus:border-primary/20"
+                        placeholder="Ex: Estética automotiva"
+                        className="h-12 bg-muted/40 pl-11"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="rounded-xl bg-slate-100 p-4 ring-1 ring-slate-200 dark:bg-primary/5 dark:ring-primary/20">
-                  <div className="flex gap-3">
-                    <Info className="h-5 w-5 shrink-0 text-slate-700 dark:text-primary" />
-                    <p className="text-xs leading-relaxed text-slate-800 dark:text-muted-foreground">
-                      <span className="mb-1 block font-bold text-slate-900 dark:text-foreground">
-                        Sem cartão agora:
-                      </span>
-                      CPF/CNPJ e endereço só serão pedidos quando você decidir assinar um plano.
-                    </p>
-                  </div>
-                </div>
+                {erro && <p className="text-center text-sm font-medium text-destructive">{erro}</p>}
 
-                {erro && (
-                  <p className="text-center text-sm font-medium text-destructive">{erro}</p>
-                )}
-
-                {exigeCaptcha && (
-                  <div className="my-4 flex justify-center">
+                {!modoGoogle && exigeCaptcha && (
+                  <div className="flex justify-center py-1">
                     <Turnstile
                       siteKey={turnstileSiteKey()}
                       onSuccess={setCaptchaToken}
@@ -469,38 +446,19 @@ function CriarConta() {
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Button
-                    type="submit"
-                    className="h-12 w-full rounded-xl bg-gradient-to-r from-success to-success/80 font-bold text-white shadow-lg shadow-success/20 transition-all hover:scale-[1.01]"
-                    disabled={enviando || (exigeCaptcha && !captchaToken)}
-                  >
-                    {enviando ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      "Começar meu teste grátis"
-                    )}
-                  </Button>
-                  <p className="text-center text-xs font-medium text-muted-foreground">
-                    {DIAS_TESTE} dias grátis • Sem cartão
-                  </p>
-                </div>
+                <Button
+                  type="submit"
+                  className="h-12 w-full rounded-xl font-bold"
+                  disabled={enviando || (!modoGoogle && exigeCaptcha && !captchaToken)}
+                >
+                  {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Começar a usar o Gestor Pro"}
+                </Button>
+                <p className="text-center text-xs font-medium text-muted-foreground">
+                  {DIAS_TESTE} dias grátis • Sem cartão
+                </p>
               </form>
             )}
           </div>
-        </div>
-
-        <div className="mt-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            Já tem uma conta?{" "}
-            <Link
-              to="/"
-              search={{ login: "1" } as never}
-              className="relative z-10 inline-block cursor-pointer font-bold text-primary hover:text-primary/80"
-            >
-              Entrar agora
-            </Link>
-          </p>
         </div>
       </div>
     </div>
