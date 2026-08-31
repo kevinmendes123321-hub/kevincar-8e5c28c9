@@ -5,6 +5,7 @@ import { CPF_DUPLICADO, CPF_INVALIDO, cpfValido, normalizarCpf } from "@/lib/cpf
 import {
   DIAS_TESTE,
   parseRegistro,
+  parseRegistroOAuth,
   parseVerificarDocumento,
   parseVerificarEmail,
 } from "@/lib/onboarding.server";
@@ -48,6 +49,160 @@ export const verificarEmailNoAvanco = createServerFn({ method: "POST" })
     return { disponivel: existe !== true };
   });
 
+type DadosEstrutura = {
+  userId: string;
+  email: string;
+  nome?: string | null;
+  empresa: string;
+  telefone?: string | null;
+  segmento: string;
+  segmentoOutro?: string | null;
+  cnpjDigitos?: string | null;
+  cpfDigitos?: string | null;
+  documentoTipo?: "cpf" | "cnpj" | null;
+  cep?: string | null;
+  endereco?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  bairro?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+  utm?: Record<string, string> | null;
+  origem?: string;
+};
+
+async function criarEstruturaOficina(dados: DadosEstrutura) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const nomeResponsavel = dados.nome?.trim() || null;
+  const cepLimpo = somenteDigitos(dados.cep) || null;
+  const ufLimpa = (dados.uf ?? "").trim().toUpperCase().slice(0, 2) || null;
+  const utmLimpo =
+    dados.utm && Object.keys(dados.utm).length > 0
+      ? Object.fromEntries(
+          Object.entries(dados.utm)
+            .filter(([, v]) => typeof v === "string" && v.length > 0)
+            .slice(0, 20),
+        )
+      : null;
+
+  const basePayload: Record<string, unknown> = {
+    nome: dados.empresa,
+    responsavel: nomeResponsavel,
+    telefone: dados.telefone ?? null,
+    email: dados.email,
+    cnpj: dados.cnpjDigitos ?? null,
+    cpf: dados.cpfDigitos ?? null,
+    documento_tipo: dados.documentoTipo ?? null,
+    tipo_negocio: dados.segmento,
+    tipo_negocio_outro: dados.segmentoOutro ?? null,
+    cep: cepLimpo,
+    endereco: dados.endereco?.trim() || null,
+    endereco_numero: dados.enderecoNumero?.trim() || null,
+    endereco_complemento: dados.enderecoComplemento?.trim() || null,
+    bairro: dados.bairro?.trim() || null,
+    cidade: dados.cidade?.trim() || null,
+    uf: ufLimpa,
+    utm_tracking: utmLimpo,
+  };
+
+  const inserirOrg = async (payload: Record<string, unknown>) =>
+    supabaseAdmin
+      .from("organizations")
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .insert(payload as any)
+      .select("id")
+      .single();
+
+  let { data: org, error: erroOrg } = await inserirOrg(basePayload);
+
+  let tentativas = 0;
+  while (erroOrg?.code === "PGRST204" && tentativas < 6) {
+    const coluna = /'([^']+)' column/.exec(erroOrg.message ?? "")?.[1];
+    if (!coluna || !(coluna in basePayload)) break;
+    console.warn(`[onboarding] coluna ausente no cache da API, ignorando: ${coluna}`);
+    delete basePayload[coluna];
+    tentativas += 1;
+    ({ data: org, error: erroOrg } = await inserirOrg(basePayload));
+  }
+
+  if (erroOrg?.code === "23505") {
+    throw new Error(dados.cpfDigitos ? CPF_DUPLICADO : CNPJ_DUPLICADO);
+  }
+  if (erroOrg || !org) {
+    console.error("[onboarding] falha ao criar empresa:", {
+      code: erroOrg?.code,
+      message: erroOrg?.message,
+      details: erroOrg?.details,
+      hint: erroOrg?.hint,
+    });
+    throw new Error(
+      `Falha ao criar a empresa.${erroOrg?.message ? ` (${erroOrg.message})` : ""}`,
+    );
+  }
+
+  const { error: erroMembro } = await supabaseAdmin
+    .from("organization_members")
+    .insert({ organization_id: org.id, user_id: dados.userId, role: "owner", ativo: true });
+  if (erroMembro) {
+    console.error("[onboarding] falha ao vincular usuário:", erroMembro);
+    throw new Error(`Falha ao vincular o usuário à empresa. (${erroMembro.message})`);
+  }
+
+  const fim = new Date();
+  fim.setDate(fim.getDate() + DIAS_TESTE);
+  const testeFim = fim.toISOString().slice(0, 10);
+
+  const { error: erroSub } = await supabaseAdmin.from("subscriptions").insert({
+    organization_id: org.id,
+    plano: "premium",
+    status: "teste",
+    valor_mensal: 0,
+    teste_fim: testeFim,
+  });
+  if (erroSub) throw new Error("Falha ao criar o período de teste.");
+
+  await supabaseAdmin.from("subscription_history").insert({
+    organization_id: org.id,
+    acao: "criar",
+    plano_novo: "premium",
+    status_novo: "teste",
+    detalhes: `${dados.origem ?? "Cadastro público"} com teste grátis de ${DIAS_TESTE} dias`,
+    admin_user_id: dados.userId,
+    admin_email: dados.email,
+  });
+
+  try {
+    const { emailBoasVindas } = await import("@/lib/email/templates");
+    const { enviarEmail } = await import("@/lib/email/resend.server");
+    const conteudo = emailBoasVindas({
+      nome: nomeResponsavel || dados.empresa,
+      empresa: dados.empresa,
+      diasTeste: DIAS_TESTE,
+    });
+    await enviarEmail({
+      para: dados.email,
+      assunto: conteudo.assunto,
+      html: conteudo.html,
+      texto: conteudo.texto,
+    });
+  } catch (e) {
+    console.error("[email] boas-vindas não enviado:", e);
+  }
+
+  try {
+    const { enviarPushNovoCadastro } = await import("@/lib/admin-notificacoes.server");
+    await enviarPushNovoCadastro({
+      organizationId: org.id,
+      responsavel: nomeResponsavel || dados.empresa,
+      empresa: dados.empresa,
+    });
+  } catch (e) {
+    console.error("[push] notificação de novo cadastro não enviada:", e);
+  }
+
+  return { ok: true as const, organization_id: org.id, teste_fim: testeFim };
+}
+
 export const registrarOficina = createServerFn({ method: "POST" })
   .inputValidator(parseRegistro)
   .handler(async ({ data }) => {
@@ -76,14 +231,14 @@ export const registrarOficina = createServerFn({ method: "POST" })
       if (existente) throw new Error(CPF_DUPLICADO);
     }
 
+    const nomeResponsavel = data.nome?.trim() || null;
     const { data: criado, error: erroUsuario } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
       password: data.senha,
       email_confirm: true,
-      user_metadata: {
-        nome: data.nome,
-        responsavel: data.nome,
-      },
+      user_metadata: nomeResponsavel
+        ? { nome: nomeResponsavel, responsavel: nomeResponsavel }
+        : {},
     });
 
     if (erroUsuario || !criado?.user) {
@@ -99,136 +254,75 @@ export const registrarOficina = createServerFn({ method: "POST" })
     const userId = criado.user.id;
 
     try {
-      const cepLimpo = somenteDigitos(data.cep) || null;
-      const ufLimpa = (data.uf ?? "").trim().toUpperCase().slice(0, 2) || null;
-      const utmLimpo =
-        data.utm && Object.keys(data.utm).length > 0
-          ? Object.fromEntries(
-              Object.entries(data.utm)
-                .filter(([, v]) => typeof v === "string" && v.length > 0)
-                .slice(0, 20),
-            )
-          : null;
-
-      const basePayload: Record<string, unknown> = {
-        nome: data.empresa,
-        responsavel: data.nome,
-        telefone: data.telefone ?? null,
+      return await criarEstruturaOficina({
+        userId,
         email: data.email,
-        cnpj: cnpjDigitos,
-        cpf: cpfDigitos,
-        documento_tipo: tipo,
-        tipo_negocio: data.segmento,
-        tipo_negocio_outro: data.segmento_outro ?? null,
-        cep: cepLimpo,
-        endereco: data.endereco?.trim() || null,
-        endereco_numero: data.endereco_numero?.trim() || null,
-        endereco_complemento: data.endereco_complemento?.trim() || null,
-        bairro: data.bairro?.trim() || null,
-        cidade: data.cidade?.trim() || null,
-        uf: ufLimpa,
-        utm_tracking: utmLimpo,
-      };
-
-      const inserirOrg = async (payload: Record<string, unknown>) =>
-        supabaseAdmin
-          .from("organizations")
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .insert(payload as any)
-          .select("id")
-          .single();
-
-      let { data: org, error: erroOrg } = await inserirOrg(basePayload);
-
-      // Coluna ainda não visível no cache da API (PGRST204): remove o campo e tenta de novo.
-      let tentativas = 0;
-      while (erroOrg?.code === "PGRST204" && tentativas < 6) {
-        const coluna = /'([^']+)' column/.exec(erroOrg.message ?? "")?.[1];
-        if (!coluna || !(coluna in basePayload)) break;
-        console.warn(`[onboarding] coluna ausente no cache da API, ignorando: ${coluna}`);
-        delete basePayload[coluna];
-        tentativas += 1;
-        ({ data: org, error: erroOrg } = await inserirOrg(basePayload));
-      }
-
-      if (erroOrg?.code === "23505") {
-        throw new Error(cpfDigitos ? CPF_DUPLICADO : CNPJ_DUPLICADO);
-      }
-      if (erroOrg || !org) {
-        console.error("[onboarding] falha ao criar empresa:", {
-          code: erroOrg?.code,
-          message: erroOrg?.message,
-          details: erroOrg?.details,
-          hint: erroOrg?.hint,
-        });
-        throw new Error(
-          `Falha ao criar a empresa.${erroOrg?.message ? ` (${erroOrg.message})` : ""}`,
-        );
-      }
-
-      const { error: erroMembro } = await supabaseAdmin
-        .from("organization_members")
-        .insert({ organization_id: org.id, user_id: userId, role: "owner", ativo: true });
-      if (erroMembro) {
-        console.error("[onboarding] falha ao vincular usuário:", erroMembro);
-        throw new Error(`Falha ao vincular o usuário à empresa. (${erroMembro.message})`);
-      }
-
-      const fim = new Date();
-      fim.setDate(fim.getDate() + DIAS_TESTE);
-      const testeFim = fim.toISOString().slice(0, 10);
-
-      const { error: erroSub } = await supabaseAdmin.from("subscriptions").insert({
-        organization_id: org.id,
-        plano: "premium",
-        status: "teste",
-        valor_mensal: 0,
-        teste_fim: testeFim,
+        nome: nomeResponsavel,
+        empresa: data.empresa,
+        telefone: data.telefone ?? null,
+        segmento: data.segmento,
+        segmentoOutro: data.segmento_outro ?? null,
+        cnpjDigitos,
+        cpfDigitos,
+        documentoTipo: tipo,
+        cep: data.cep ?? null,
+        endereco: data.endereco ?? null,
+        enderecoNumero: data.endereco_numero ?? null,
+        enderecoComplemento: data.endereco_complemento ?? null,
+        bairro: data.bairro ?? null,
+        cidade: data.cidade ?? null,
+        uf: data.uf ?? null,
+        utm: data.utm ?? null,
+        origem: "Cadastro público",
       });
-      if (erroSub) throw new Error("Falha ao criar o período de teste.");
-
-      await supabaseAdmin.from("subscription_history").insert({
-        organization_id: org.id,
-        acao: "criar",
-        plano_novo: "premium",
-        status_novo: "teste",
-        detalhes: `Cadastro público com teste grátis de ${DIAS_TESTE} dias`,
-        admin_user_id: userId,
-        admin_email: data.email,
-      });
-
-      try {
-        const { emailBoasVindas } = await import("@/lib/email/templates");
-        const { enviarEmail } = await import("@/lib/email/resend.server");
-        const conteudo = emailBoasVindas({
-          nome: data.nome,
-          empresa: data.empresa,
-          diasTeste: DIAS_TESTE,
-        });
-        await enviarEmail({
-          para: data.email,
-          assunto: conteudo.assunto,
-          html: conteudo.html,
-          texto: conteudo.texto,
-        });
-      } catch (e) {
-        console.error("[email] boas-vindas não enviado:", e);
-      }
-
-      try {
-        const { enviarPushNovoCadastro } = await import("@/lib/admin-notificacoes.server");
-        await enviarPushNovoCadastro({
-          organizationId: org.id,
-          responsavel: data.nome,
-          empresa: data.empresa,
-        });
-      } catch (e) {
-        console.error("[push] notificação de novo cadastro não enviada:", e);
-      }
-
-      return { ok: true as const, organization_id: org.id, teste_fim: testeFim };
     } catch (e) {
       await supabaseAdmin.auth.admin.deleteUser(userId);
       throw e instanceof Error ? e : new Error("Não foi possível concluir o cadastro.");
     }
+  });
+
+export const registrarOficinaOAuth = createServerFn({ method: "POST" })
+  .inputValidator(parseRegistroOAuth)
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: autenticado, error: erroAuth } = await supabaseAdmin.auth.getUser(data.accessToken);
+    const usuario = autenticado?.user;
+
+    if (erroAuth || !usuario?.id || !usuario.email) {
+      throw new Error("Sua sessão do Google expirou. Tente continuar com Google novamente.");
+    }
+
+    const { data: membroExistente } = await supabaseAdmin
+      .from("organization_members")
+      .select("organization_id")
+      .eq("user_id", usuario.id)
+      .eq("ativo", true)
+      .limit(1)
+      .maybeSingle();
+
+    if (membroExistente?.organization_id) {
+      return {
+        ok: true as const,
+        organization_id: membroExistente.organization_id,
+        teste_fim: null,
+        ja_configurado: true as const,
+      };
+    }
+
+    const metadata = (usuario.user_metadata ?? {}) as Record<string, unknown>;
+    const nomeGoogle =
+      (typeof metadata.full_name === "string" && metadata.full_name.trim()) ||
+      (typeof metadata.name === "string" && metadata.name.trim()) ||
+      null;
+
+    return criarEstruturaOficina({
+      userId: usuario.id,
+      email: usuario.email,
+      nome: nomeGoogle,
+      empresa: data.empresa,
+      segmento: data.segmento,
+      segmentoOutro: data.segmento_outro ?? null,
+      utm: data.utm ?? null,
+      origem: "Cadastro Google",
+    });
   });
