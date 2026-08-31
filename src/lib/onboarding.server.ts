@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { CNPJ_INVALIDO, cnpjValido, somenteDigitos } from "@/lib/cnpj";
 import { CPF_INVALIDO, cpfValido } from "@/lib/cpf";
-import { senhaForteSchema } from "@/lib/senha-forte";
 
 export const SEGMENTOS = [
   { value: "mecanica", label: "Mecânica de carros" },
@@ -18,13 +17,17 @@ export const SEGMENTOS = [
 
 export const DIAS_TESTE = 3;
 
+const senhaCadastroSchema = z
+  .string()
+  .min(6, "A senha deve ter no mínimo 6 caracteres")
+  .max(72, "A senha pode ter no máximo 72 caracteres");
+
 export const registroSchema = z.object({
-  nome: z.string().trim().refine((v) => {
-    const partes = v.split(/\s+/).filter(p => p.length >= 2);
-    return partes.length >= 2;
-  }, "Informe seu nome e sobrenome (nome completo)"),
+  // Nome/telefone deixaram de ser obrigatórios no primeiro cadastro.
+  // Eles continuam no modelo para compatibilidade e podem ser preenchidos depois.
+  nome: z.string().trim().max(120).nullish(),
   email: z.string().trim().email("E-mail inválido").max(255),
-  senha: senhaForteSchema,
+  senha: senhaCadastroSchema,
   empresa: z.string().trim().min(2, "Informe o nome da empresa"),
   documento_tipo: z.enum(["cpf", "cnpj"]).nullish(),
   cnpj: z.string().trim().max(30).nullish(),
@@ -74,6 +77,16 @@ export const registroSchema = z.object({
 export type RegistroOficina = z.infer<typeof registroSchema>;
 
 export const parseRegistro = (d: unknown) => registroSchema.parse(d);
+
+export const registroOAuthSchema = z.object({
+  accessToken: z.string().min(20),
+  empresa: z.string().trim().min(2, "Informe o nome da empresa"),
+  segmento: z.string().trim().min(1, "Selecione o segmento"),
+  segmento_outro: z.string().trim().max(80).nullish(),
+  utm: z.record(z.string(), z.string().max(200)).nullish(),
+});
+
+export const parseRegistroOAuth = (d: unknown) => registroOAuthSchema.parse(d);
 
 export const verificarDocumentoSchema = z.object({
   campo: z.enum(["cnpj", "cpf"]),
