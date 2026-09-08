@@ -129,6 +129,16 @@ function parseISODate(value: string): Date | null {
   return isValid(date) ? date : null;
 }
 
+function diaISO(value: unknown): string | null {
+  const dia = String(value ?? "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : null;
+}
+
+function estaEntreDiasISO(value: unknown, inicioISO: string, fimISO: string): boolean {
+  const dia = diaISO(value);
+  return dia !== null && dia >= inicioISO && dia <= fimISO;
+}
+
 function Dashboard() {
   const navigate = useNavigate({ from: "/" });
   const search = useSearch({ from: "/" });
@@ -205,8 +215,10 @@ function Dashboard() {
   const [rascunho, setRascunho] = useState<DateRange | undefined>(undefined);
   const [campoData, setCampoData] = useState<"inicio" | "fim">("inicio");
 
-  const inicio = search["inicio"] ? parseISODate(search["inicio"]) : null;
-  const fim = search["fim"] ? parseISODate(search["fim"]) : null;
+  const inicioISO = diaISO(search["inicio"]);
+  const fimISO = diaISO(search["fim"]);
+  const inicio = inicioISO ? parseISODate(inicioISO) : null;
+  const fim = fimISO ? parseISODate(fimISO) : null;
 
   // Data de referência no fuso oficial (America/Sao_Paulo), para que lançamentos
   // salvos após as 21h continuem contando como "hoje".
@@ -233,12 +245,19 @@ function Dashboard() {
 
   const dbFiltrados = useMemo(() => {
     if (!range) return listaOS;
+
+    // A coluna "data" é DATE no banco. Em intervalos escolhidos pelo usuário,
+    // compare os dias diretamente para não depender do fuso horário do aparelho.
+    if (inicioISO && fimISO) {
+      return listaOS.filter((l) => estaEntreDiasISO(l.data, inicioISO, fimISO));
+    }
+
     return listaOS.filter((l) => {
       const date = parseISODate(l.data);
       if (!date) return false;
       return isWithinInterval(date, range);
     });
-  }, [listaOS, range]);
+  }, [listaOS, range, inicioISO, fimISO]);
 
   const faturamentoMensal = useMemo(() => {
     const meses: { dia: string; valor: number }[] = [];
@@ -317,11 +336,16 @@ function Dashboard() {
 
   const despesasFiltradas = useMemo(() => {
     if (!range) return despesasTodas;
+
+    if (inicioISO && fimISO) {
+      return despesasTodas.filter((d) => estaEntreDiasISO(d.data, inicioISO, fimISO));
+    }
+
     return despesasTodas.filter((d) => {
       const date = parseISODate(d.data);
       return !!date && isWithinInterval(date, range);
     });
-  }, [despesasTodas, range]);
+  }, [despesasTodas, range, inicioISO, fimISO]);
 
   const resumo = useMemo(
     () => calcularResumo(dbFiltrados, itensFin, despesasFiltradas),
