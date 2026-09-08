@@ -600,6 +600,14 @@ function Dashboard() {
     salvarOrdem([...idsOrdenadosTotal]);
   }
 
+  function fecharFiltroNoDesktop() {
+    // O popover visível no computador usa um estado próprio. Mantemos o
+    // comportamento atual do celular e fechamos explicitamente apenas no desktop.
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches) {
+      setDesktopCalendarOpen(false);
+    }
+  }
+
   function aplicarPeriodo(de: Date, ate: Date) {
     navigate({
       search: {
@@ -609,12 +617,14 @@ function Dashboard() {
     });
     setRascunho(undefined);
     setCalendarOpen(false);
+    fecharFiltroNoDesktop();
   }
 
   function limparFiltro() {
     navigate({ search: { tudo: "1" } });
     setRascunho(undefined);
     setCalendarOpen(false);
+    fecharFiltroNoDesktop();
   }
 
   const labelFiltro = range
