@@ -96,7 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Gestor Pro" },
-      { name: "theme-color", content: "#0B0B0B" },
+      { name: "theme-color", content: "#16A34A" },
       {
         name: "google-site-verification",
         content: "ZSGpDh9IXNtjwl6uJ7kpoa1W6m5AIDiLPty8nm6ZUBw",
@@ -128,8 +128,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/icon-192.png" },
+      { rel: "icon", href: "/gestor-pro-icon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/gestor-pro-icon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
 
